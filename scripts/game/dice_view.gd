@@ -85,16 +85,17 @@ func roll(result: int) -> void:
 	var target_q := face_quaternion(result)
 	var land_q := Quaternion(roll_axis, -roll_angle) * target_q
 
-	var axis_a := _random_axis()
-	var axis_b := _random_axis()
-	var turns_a := _rng.randi_range(3, 5)
-	var turns_b := _rng.randi_range(1, 3)
-	# A fixed time per whole turn keeps the tumble at the same angular speed
-	# whatever the dice gods roll: 4 turns is a short throw, 8 a longer one.
-	var air := float(turns_a + turns_b) * TURN_TIME
+	# One tumble axis, 4 to 8 whole turns, and a fixed 0.18 s per turn: every
+	# throw spins at exactly the same 2000 deg/s, so a high tumble takes longer
+	# instead of looking faster. Two axes would make the composite rotation
+	# cancel or add depending on how the axes line up, which is what made the
+	# speed jump around.
+	var tumble_axis := _random_axis()
+	var turns := _rng.randi_range(4, 8)
+	var air := float(turns) * TURN_TIME
 	var total := air + ROLL_TIME
 	var air_share := air / total
-	last_turns = turns_a + turns_b
+	last_turns = turns
 	last_air = air
 	last_duration = total
 
@@ -109,7 +110,7 @@ func roll(result: int) -> void:
 	var tween := create_tween()
 	tween.tween_method(
 		_roll_at.bind(start, land, finish, start_q, land_q, roll_axis, roll_angle,
-			axis_a, axis_b, turns_a, turns_b, air_share),
+			tumble_axis, turns, air_share),
 		0.0, 1.0, total)
 	await tween.finished
 	position = finish
@@ -138,15 +139,18 @@ func _random_axis() -> Vector3:
 
 func _roll_at(t: float, start: Vector3, land: Vector3, finish: Vector3, q0: Quaternion,
 		q_land: Quaternion, roll_axis: Vector3, roll_angle: float,
-		axis_a: Vector3, axis_b: Vector3, turns_a: int, turns_b: int, air_share: float) -> void:
+		tumble_axis: Vector3, turns: int, air_share: float) -> void:
 	if t < air_share:
 		var u := t / air_share
 		var ease := 1.0 - pow(1.0 - u, 2.2)
 		position = start.lerp(land, ease)
 		position.y = lerpf(start.y, land.y, pow(u, 1.45))
-		var spin_b := 1.0 - pow(1.0 - u, 2.1)
-		var spin := Quaternion(axis_a, TAU * turns_a * ease) * Quaternion(axis_b, TAU * turns_b * spin_b)
-		rotation = (spin * q0.slerp(q_land, ease)).get_euler()
+		# The spin is linear in time: every frame of the flight turns the same
+		# number of degrees, so a long throw reads as a long throw rather than
+		# a faster one. 0.18 s per turn keeps the rate at 2000 deg/s (33 deg per
+		# frame at 60 fps) whatever number of turns was rolled.
+		var spin := Quaternion(tumble_axis, TAU * turns * u)
+		rotation = (spin * q0.slerp(q_land, u)).get_euler()
 	else:
 		# contact: a quarter turn per edge, advancing one edge length each, with
 		# the centre rising over the pivot edge and dropping flat again

@@ -70,6 +70,38 @@ func _go() -> void:
 			print("  face ", value, " maps to ", up)
 	print("face map ok ", faces_ok)
 	print("busy ", die.busy, "  resting pos ", die.position.snapped(Vector3.ONE * 0.001))
+
+	# Uniform-rate probe: one more throw, sampled every frame. If the tumble
+	# is linear in time these rates should sit on a flat line.
+	await create_timer(0.4).timeout
+	die.roll(3)
+	var probe_air: float = die.last_air
+	var start_us := Time.get_ticks_usec()
+	var t_prev := start_us
+	var q_prev := Quaternion.from_euler(die.rotation)
+	var rates := PackedFloat32Array()
+	while float(Time.get_ticks_usec() - start_us) / 1000000.0 < probe_air - 0.06:
+		await process_frame
+		var now_us := Time.get_ticks_usec()
+		var dt := float(now_us - t_prev) / 1000000.0
+		var q_now := Quaternion.from_euler(die.rotation)
+		if dt > 0.002:
+			rates.append(rad_to_deg(q_prev.angle_to(q_now)) / dt)
+		q_prev = q_now
+		t_prev = now_us
+	var lo := INF
+	var hi := -INF
+	var sum := 0.0
+	for r in rates:
+		lo = minf(lo, r)
+		hi = maxf(hi, r)
+		sum += r
+	var mean := sum / maxf(1.0, float(rates.size()))
+	print("rate probe: ", rates.size(), " frames  mean ", snappedf(mean, 1.0),
+		" deg/s  min ", snappedf(lo, 1.0), "  max ", snappedf(hi, 1.0),
+		"  per 60fps frame ", snappedf(mean / 60.0, 0.1), " deg")
+	print("probe turns ", die.last_turns, "  air ", snappedf(probe_air, 0.01),
+		" s  expected ", snappedf(360.0 * float(die.last_turns) / probe_air, 1.0), " deg/s")
 	quit()
 
 
