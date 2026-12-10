@@ -32,7 +32,8 @@ func _go() -> void:
 	await _click(scene.hud._roll_btn.get_global_rect().get_center())
 	await create_timer(0.42).timeout
 	await _shot("play_3_die.png")
-	await create_timer(1.35).timeout
+	await _wait_state(3, 8.0)
+	await create_timer(0.25).timeout
 	print("rolled ", scene.last_roll, " state ", scene.state,
 		" moves ", scene.rules.legal_moves(0, scene.last_roll))
 	await _shot("play_4_rolled.png")

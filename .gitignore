@@ -7,3 +7,7 @@ build/
 tools/out/
 __pycache__/
 *.pyc
+
+# die sheet frames, rebuilt by the harness
+docs/dice_s*.png
+docs/dice_times.txt

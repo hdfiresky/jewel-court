@@ -5,7 +5,6 @@ extends SceneTree
 ## Local copies of the face normals only: naming DiceView here would compile
 ## dice_view.gd before the Sound autoload exists, which fails under --script.
 
-const MARKS := [0.00, 0.15, 0.30, 0.45, 0.60, 0.75, 0.90, 1.05, 1.20, 1.55, 1.75]
 const FACES := {
 	1: Vector3.UP, 6: Vector3.DOWN, 2: Vector3.RIGHT,
 	5: Vector3.LEFT, 4: Vector3.BACK, 3: Vector3.FORWARD,
@@ -36,21 +35,32 @@ func _go() -> void:
 	die = scene.board.die
 	var before: Vector3 = die.rotation
 	die.roll(6)
+	var air: float = die.last_air
+	var total: float = die.last_duration
+	var ground := total - air
+	var marks := [0.0, air * 0.45, maxf(air - 0.05, air * 0.9),
+		air + ground * 0.35, air + ground * 0.7, total + 0.35]
 	var t0 := Time.get_ticks_msec()
 	var prev := Quaternion.from_euler(die.rotation)
-	for i in MARKS.size():
-		var wait_ms := int(MARKS[i] * 1000.0) - (Time.get_ticks_msec() - t0)
+	var labels := PackedStringArray()
+	for i in marks.size():
+		var wait_ms := int(marks[i] * 1000.0) - (Time.get_ticks_msec() - t0)
 		if wait_ms > 0:
 			await create_timer(wait_ms / 1000.0).timeout
-		await _shot("dice_m%d.png" % i)
+		await _shot("dice_s%d.png" % i)
+		labels.append("%.2f" % marks[i])
 		var now := Quaternion.from_euler(die.rotation)
-		print("  moved ", snappedf(rad_to_deg(prev.angle_to(now)), 0.1), " deg by ", MARKS[i], " s")
+		print("  moved ", snappedf(rad_to_deg(prev.angle_to(now)), 0.1), " deg by ", marks[i], " s")
 		prev = now
+	var f := FileAccess.open(ProjectSettings.globalize_path("res://docs/dice_times.txt"), FileAccess.WRITE)
+	f.store_string("\n".join(labels))
+	f.close()
 
 	var q := Quaternion.from_euler(die.rotation)
-	var target: Quaternion = die.face_quaternion(6)
 	print("rest rotation ", before.snapped(Vector3.ONE * 0.001))
-	print("final rotation ", die.rotation.snapped(Vector3.ONE * 0.001), "  face dot ", snappedf(absf(q.dot(target)), 0.0001))
+	print("turns ", die.last_turns, "  air ", snappedf(die.last_air, 0.01),
+		" s  ground ", snappedf(ground, 0.01), " s  total ", snappedf(total, 0.01),
+		" s  per air turn ", snappedf(die.last_air / maxf(1.0, float(die.last_turns)), 0.001))
 	print("final 6 is up: ", snappedf((q * (FACES[6] as Vector3)).dot(Vector3.UP), 0.0001))
 	var faces_ok := true
 	for value in FACES:

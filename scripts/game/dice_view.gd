@@ -9,10 +9,14 @@ const NORMALS := {
 	5: Vector3.LEFT, 4: Vector3.BACK, 3: Vector3.FORWARD,
 }
 const DIE_EDGE := 0.524
-const AIR_SHARE := 0.44
+const TURN_TIME := 0.18
+const ROLL_TIME := 0.55
 
 var busy := false
 var resting := Vector3.ZERO
+var last_turns := 0
+var last_air := 0.0
+var last_duration := 0.0
 var _mesh: MeshInstance3D
 var _light: OmniLight3D
 var _rng := RandomNumberGenerator.new()
@@ -55,7 +59,7 @@ func reset() -> void:
 	_light.light_energy = 0.0
 
 
-func roll(result: int, duration := 1.2) -> void:
+func roll(result: int) -> void:
 	if busy:
 		return
 	busy = true
@@ -81,23 +85,32 @@ func roll(result: int, duration := 1.2) -> void:
 	var target_q := face_quaternion(result)
 	var land_q := Quaternion(roll_axis, -roll_angle) * target_q
 
-	var start := land + Vector3(
-		_rng.randf_range(-0.38, 0.38), _rng.randf_range(1.10, 1.30), _rng.randf_range(-0.38, 0.38))
-	position = start
-	rotation = Vector3(_rng.randf_range(0, TAU), _rng.randf_range(0, TAU), _rng.randf_range(0, TAU))
-	var start_q := Quaternion.from_euler(rotation)
-	# Air tumble: whole turns around two random axes. Whole turns are the
-	# identity, so the die still meets the felt showing `land_q` face-up.
 	var axis_a := _random_axis()
 	var axis_b := _random_axis()
 	var turns_a := _rng.randi_range(3, 5)
 	var turns_b := _rng.randi_range(1, 3)
+	# A fixed time per whole turn keeps the tumble at the same angular speed
+	# whatever the dice gods roll: 4 turns is a short throw, 8 a longer one.
+	var air := float(turns_a + turns_b) * TURN_TIME
+	var total := air + ROLL_TIME
+	var air_share := air / total
+	last_turns = turns_a + turns_b
+	last_air = air
+	last_duration = total
+
+	var height := 0.95 + air * 0.38
+	var start := land + Vector3(
+		_rng.randf_range(-0.38, 0.38), height * _rng.randf_range(0.92, 1.05),
+		_rng.randf_range(-0.38, 0.38))
+	position = start
+	rotation = Vector3(_rng.randf_range(0, TAU), _rng.randf_range(0, TAU), _rng.randf_range(0, TAU))
+	var start_q := Quaternion.from_euler(rotation)
 	Sound.play("roll")
 	var tween := create_tween()
 	tween.tween_method(
 		_roll_at.bind(start, land, finish, start_q, land_q, roll_axis, roll_angle,
-			axis_a, axis_b, turns_a, turns_b),
-		0.0, 1.0, duration)
+			axis_a, axis_b, turns_a, turns_b, air_share),
+		0.0, 1.0, total)
 	await tween.finished
 	position = finish
 	rotation = target_q.get_euler()
@@ -125,9 +138,9 @@ func _random_axis() -> Vector3:
 
 func _roll_at(t: float, start: Vector3, land: Vector3, finish: Vector3, q0: Quaternion,
 		q_land: Quaternion, roll_axis: Vector3, roll_angle: float,
-		axis_a: Vector3, axis_b: Vector3, turns_a: int, turns_b: int) -> void:
-	if t < AIR_SHARE:
-		var u := t / AIR_SHARE
+		axis_a: Vector3, axis_b: Vector3, turns_a: int, turns_b: int, air_share: float) -> void:
+	if t < air_share:
+		var u := t / air_share
 		var ease := 1.0 - pow(1.0 - u, 2.2)
 		position = start.lerp(land, ease)
 		position.y = lerpf(start.y, land.y, pow(u, 1.45))
@@ -137,7 +150,7 @@ func _roll_at(t: float, start: Vector3, land: Vector3, finish: Vector3, q0: Quat
 	else:
 		# contact: a quarter turn per edge, advancing one edge length each, with
 		# the centre rising over the pivot edge and dropping flat again
-		var u := (t - AIR_SHARE) / (1.0 - AIR_SHARE)
+		var u := (t - air_share) / (1.0 - air_share)
 		var g := 1.0 - pow(1.0 - u, 2.0)
 		var phi := roll_angle * g
 		position = land.lerp(finish, g)

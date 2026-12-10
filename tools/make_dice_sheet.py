@@ -1,6 +1,9 @@
 """Contact sheet for the die throw.
 
     python tools/make_dice_sheet.py
+
+Reads docs/dice_s0.png .. dice_s5.png and docs/dice_times.txt, both written by
+tests/shot_dice.gd at the phase boundaries of that roll.
 """
 
 from __future__ import annotations
@@ -12,23 +15,21 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 
-CROP = (590, 90, 1090, 690)
-FRAME_W, FRAME_H = 400, 480
+CROP = (560, 10, 1090, 690)
+FRAME_W, FRAME_H = 400, 513
 COLS = 3
 GUTTER = 14
 CAPTION = 30
 HEADER = 64
 MARGIN = 22
 
-FRAMES = [0, 2, 4, 6, 8, 10]
-MARKS = ["0.00 s", "0.30 s", "0.60 s", "0.90 s", "1.20 s", "1.75 s"]
 NOTES = [
-    "thrown high, spinning",
-    "falling fast toward the felt",
-    "lands flat, starts to roll",
-    "rolling over an edge",
-    "second edge, slowing",
-    "stops - 6 up",
+    "thrown high",
+    "tumbling at a fixed rate",
+    "drops to the felt",
+    "rolls over an edge",
+    "rolling to a stop",
+    "rests - 6 up",
 ]
 
 BG = (14, 16, 20)
@@ -43,9 +44,10 @@ def font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
 
 
 def main() -> None:
+    times = (DOCS / "dice_times.txt").read_text(encoding="utf-8").split()
     frames = []
-    for i in FRAMES:
-        img = Image.open(DOCS / f"dice_m{i}.png").convert("RGB")
+    for i in range(len(times)):
+        img = Image.open(DOCS / f"dice_s{i}.png").convert("RGB")
         frames.append(img.crop(CROP).resize((FRAME_W, FRAME_H), Image.LANCZOS))
 
     rows = 2
@@ -54,10 +56,10 @@ def main() -> None:
     sheet = Image.new("RGB", (width, height), BG)
     draw = ImageDraw.Draw(sheet)
 
-    draw.text((MARGIN, 18), "THE DIE LANDS AND ROLLS", font=font(26, True), fill=INK)
+    draw.text((MARGIN, 18), "SAME SPEED, LONGER THROW", font=font(26, True), fill=INK)
     draw.text(
         (MARGIN, 44),
-        "tossed with a whole-turn air spin, then one or two quarter-turn rolls across the felt; it stops on the rolled face",
+        "air time = whole turns x 0.18 s and 0.55 s of rolling: more turns take longer, the tumble keeps its rate",
         font=font(15),
         fill=MUTED,
     )
@@ -68,8 +70,8 @@ def main() -> None:
         y = HEADER + row * (FRAME_H + CAPTION + GUTTER)
         sheet.paste(frame, (x, y))
         draw.rectangle([x, y, x + FRAME_W - 1, y + FRAME_H - 1], outline=(52, 46, 38))
-        draw.text((x + 8, y + FRAME_H + 5), MARKS[n], font=font(15, True), fill=GOLD)
-        draw.text((x + 68, y + FRAME_H + 6), NOTES[n], font=font(13), fill=MUTED)
+        draw.text((x + 8, y + FRAME_H + 5), f"{float(times[n]):.2f} s", font=font(15, True), fill=GOLD)
+        draw.text((x + 76, y + FRAME_H + 6), NOTES[n], font=font(13), fill=MUTED)
 
     draw.text(
         (MARGIN, height - 28),
