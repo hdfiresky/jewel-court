@@ -8,6 +8,8 @@ const NORMALS := {
 	1: Vector3.UP, 6: Vector3.DOWN, 2: Vector3.RIGHT,
 	5: Vector3.LEFT, 4: Vector3.BACK, 3: Vector3.FORWARD,
 }
+const DIE_EDGE := 0.524
+const AIR_SHARE := 0.44
 
 var busy := false
 var resting := Vector3.ZERO
@@ -15,6 +17,7 @@ var _mesh: MeshInstance3D
 var _light: OmniLight3D
 var _rng := RandomNumberGenerator.new()
 var _bounces := 0
+var _edge_hits := 0
 
 
 func setup(scene: PackedScene, rest_point: Vector3) -> void:
@@ -52,23 +55,51 @@ func reset() -> void:
 	_light.light_energy = 0.0
 
 
-func roll(result: int, duration := 1.15) -> void:
+func roll(result: int, duration := 1.2) -> void:
 	if busy:
 		return
 	busy = true
 	_bounces = 0
+	_edge_hits = 0
 	_light.light_energy = 0.0
-	var target_pos := resting + Vector3(_rng.randf_range(-0.07, 0.07), 0, _rng.randf_range(-0.07, 0.07))
-	var start_pos := target_pos + Vector3(_rng.randf_range(-0.5, 0.5), 1.05, _rng.randf_range(-0.5, 0.5))
-	position = start_pos
+
+	# The die lands on the felt and then rolls over one or two edges across the
+	# tray. Each edge is a quarter turn, so the roll ends flat on a face; the
+	# landing orientation is picked backwards from the result.
+	var dir := Vector3(_rng.randf_range(-1.0, 1.0), 0.0, _rng.randf_range(-1.0, 1.0))
+	if dir.length_squared() < 0.01:
+		dir = Vector3.RIGHT
+	dir = dir.normalized()
+	var edges := _rng.randi_range(1, 2)
+	var travel := DIE_EDGE * float(edges)
+	var finish := resting + dir * (travel * 0.5)
+	finish.x += _rng.randf_range(-0.02, 0.02)
+	finish.z += _rng.randf_range(-0.02, 0.02)
+	var land := finish - dir * travel
+	var roll_axis := Vector3.UP.cross(dir)
+	var roll_angle := float(edges) * PI * 0.5
+	var target_q := face_quaternion(result)
+	var land_q := Quaternion(roll_axis, -roll_angle) * target_q
+
+	var start := land + Vector3(
+		_rng.randf_range(-0.38, 0.38), _rng.randf_range(1.10, 1.30), _rng.randf_range(-0.38, 0.38))
+	position = start
 	rotation = Vector3(_rng.randf_range(0, TAU), _rng.randf_range(0, TAU), _rng.randf_range(0, TAU))
 	var start_q := Quaternion.from_euler(rotation)
-	var target_q := face_quaternion(result)
+	# Air tumble: whole turns around two random axes. Whole turns are the
+	# identity, so the die still meets the felt showing `land_q` face-up.
+	var axis_a := _random_axis()
+	var axis_b := _random_axis()
+	var turns_a := _rng.randi_range(3, 5)
+	var turns_b := _rng.randi_range(1, 3)
 	Sound.play("roll")
 	var tween := create_tween()
-	tween.tween_method(_roll_at.bind(start_pos, target_pos, start_q, target_q), 0.0, 1.0, duration)
+	tween.tween_method(
+		_roll_at.bind(start, land, finish, start_q, land_q, roll_axis, roll_angle,
+			axis_a, axis_b, turns_a, turns_b),
+		0.0, 1.0, duration)
 	await tween.finished
-	position = target_pos
+	position = finish
 	rotation = target_q.get_euler()
 	# settle wobble
 	var settle := create_tween()
@@ -85,16 +116,42 @@ func roll(result: int, duration := 1.15) -> void:
 	settled.emit(result)
 
 
-func _roll_at(t: float, start: Vector3, finish: Vector3, q0: Quaternion, q1: Quaternion) -> void:
-	var ease := 1.0 - pow(1.0 - t, 2.6)
-	var bounce := absf(sin(t * PI * 3.0)) * pow(1.0 - t, 1.5) * 0.42
-	var y := lerpf(start.y, finish.y, pow(t, 1.35)) + bounce
-	position = Vector3(lerpf(start.x, finish.x, ease), y, lerpf(start.z, finish.z, ease))
-	var q := q0.slerp(q1, ease)
-	rotation = q.get_euler()
-	if _bounces == 0 and t > 0.66:
-		_bounces = 1
-		impact.emit(Vector3(position.x, finish.y - 0.23, position.z), 0.7)
-	elif _bounces == 1 and t > 0.90:
-		_bounces = 2
-		impact.emit(Vector3(position.x, finish.y - 0.23, position.z), 0.35)
+func _random_axis() -> Vector3:
+	var a := Vector3(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-1.0, 1.0), _rng.randf_range(-1.0, 1.0))
+	if a.length_squared() < 0.02:
+		a = Vector3.UP
+	return a.normalized()
+
+
+func _roll_at(t: float, start: Vector3, land: Vector3, finish: Vector3, q0: Quaternion,
+		q_land: Quaternion, roll_axis: Vector3, roll_angle: float,
+		axis_a: Vector3, axis_b: Vector3, turns_a: int, turns_b: int) -> void:
+	if t < AIR_SHARE:
+		var u := t / AIR_SHARE
+		var ease := 1.0 - pow(1.0 - u, 2.2)
+		position = start.lerp(land, ease)
+		position.y = lerpf(start.y, land.y, pow(u, 1.45))
+		var spin_b := 1.0 - pow(1.0 - u, 2.1)
+		var spin := Quaternion(axis_a, TAU * turns_a * ease) * Quaternion(axis_b, TAU * turns_b * spin_b)
+		rotation = (spin * q0.slerp(q_land, ease)).get_euler()
+	else:
+		# contact: a quarter turn per edge, advancing one edge length each, with
+		# the centre rising over the pivot edge and dropping flat again
+		var u := (t - AIR_SHARE) / (1.0 - AIR_SHARE)
+		var g := 1.0 - pow(1.0 - u, 2.0)
+		var phi := roll_angle * g
+		position = land.lerp(finish, g)
+		position.y = finish.y + _roll_bob(phi)
+		rotation = (Quaternion(roll_axis, phi) * q_land).get_euler()
+		if _bounces == 0:
+			_bounces = 1
+			impact.emit(Vector3(position.x, finish.y - 0.23, position.z), 0.8)
+		var hits := int(phi / (PI * 0.5))
+		if hits > _edge_hits:
+			_edge_hits = hits
+			impact.emit(Vector3(position.x, finish.y - 0.23, position.z), 0.3)
+
+
+func _roll_bob(phi: float) -> float:
+	var rem := fposmod(phi, PI * 0.5)
+	return (DIE_EDGE / sqrt(2.0)) * sin(PI * 0.25 + rem) - DIE_EDGE * 0.5

@@ -120,9 +120,11 @@ godot --path . --script res://tests/probe_pick.gd   # screen-space picking
 godot --path . --script res://tests/play_crowd.gd --resolution 1600x900 -- safe   # crowded star, real clicks
 godot --path . --script res://tests/play_crowd.gd --resolution 1600x900 -- attack # crowded open cell, real clicks
 godot --path . --script res://tests/shot_capture.gd # eight frames of a capture, for the sheet
+godot --path . --script res://tests/shot_dice.gd    # frames across one die roll, for the sheet
 ```
 
-`python tools/make_capture_sheet.py` turns those frames into `docs/capture_sheet.png`.
+`python tools/make_capture_sheet.py` and `python tools/make_dice_sheet.py` turn those
+frames into `docs/capture_sheet.png` and `docs/dice_sheet.png`.
 
 The stills in `docs/` are written by those harnesses.
 
