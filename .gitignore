@@ -1,0 +1,9 @@
+# Godot import cache and export output
+.godot/
+build/
+*.tmp
+
+# generated asset-pipeline scratch output
+tools/out/
+__pycache__/
+*.pyc

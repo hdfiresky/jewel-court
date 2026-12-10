@@ -1,0 +1,51 @@
+; Engine configuration file.
+; Jewel Court - a three-dimensional ludo story.
+
+config_version=5
+
+[application]
+
+config/name="Jewel Court"
+config/description="A cinematic 3D ludo board carved from walnut, gold and four living gems."
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7", "Forward Plus")
+config/icon="res://icon.svg"
+boot_splash/bg_color=Color(0.017, 0.024, 0.03, 1)
+boot_splash/show_image=false
+config/quit_on_go_back=false
+
+[autoload]
+
+Sound="*res://scripts/audio/sound.gd"
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/size/window_width_override=1600
+window/size/window_height_override=900
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/vsync/vsync_mode=1
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+pointing/emulate_mouse_from_touch=true
+
+[rendering]
+
+textures/vram_compression/import_etc2_astc=true
+
+renderer/rendering_method="forward_plus"
+renderer/rendering_method.mobile="mobile"
+anti_aliasing/quality/msaa_3d=2
+anti_aliasing/quality/msaa_2d=1
+textures/default_filters/anisotropic_filtering_level=4
+environment/defaults/default_clear_color=Color(0.014, 0.02, 0.026, 1)
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
+
+[gui]
+
+theme/default_font_multichannel_signed_distance_field=true
+theme/default_font_subpixel_positioning=1

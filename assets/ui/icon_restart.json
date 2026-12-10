@@ -1,0 +1,22 @@
+{
+  "format": "artkit.asset.v1",
+  "name": "icon_restart",
+  "width": 32,
+  "height": 32,
+  "frames": 1,
+  "cols": 1,
+  "rows": 1,
+  "anchor": [
+    16,
+    32
+  ],
+  "fps": 8.0,
+  "scale_class": "world",
+  "layers": [
+    "ink",
+    "hi"
+  ],
+  "tags": [],
+  "palette": [],
+  "meta": {}
+}
