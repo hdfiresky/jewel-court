@@ -41,11 +41,11 @@ func _ready() -> void:
 	grid.add_theme_constant_override("h_separation", 28)
 	grid.add_theme_constant_override("v_separation", 12)
 	v.add_child(grid)
-	_block(grid, "01 · THE ROLL", "Roll a six to bring a gem out of its yard. A six, a capture, or reaching the heartstone grants another roll. Three sixes in a row forfeits the turn.")
+	_block(grid, "01 · THE ROLL", "Roll a six to bring a fighter out of its yard. A six, a capture, or reaching the heartstone grants another roll. Three sixes in a row forfeits the turn.")
 	_block(grid, "02 · THE RUN", "Run the full circuit, then turn into your own lane. The heartstone needs an exact roll; overshooting is not a move.")
 	_block(grid, "03 · THE HUNT", "Land on a rival to send it home and roll again. Star squares and the four start squares are sanctuaries — no captures there.")
-	_block(grid, "04 · THE CROWN", "The first house to bring all four gems to the heartstone wins the court.")
-	var footer := UiKit.label("Drag to orbit  ·  Scroll to zoom  ·  Space to roll  ·  Esc to pause", UiKit.sans(), 12, Color(UiKit.MUTED, 0.9))
+	_block(grid, "04 · THE CROWN", "The first house to bring all four fighters to the heartstone wins the court.")
+	var footer := UiKit.label("Drag to orbit  ·  Scroll to zoom  ·  Space to roll  ·  C for the cinematic camera  ·  Esc to pause", UiKit.sans(), 12, Color(UiKit.MUTED, 0.9))
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(footer)
 

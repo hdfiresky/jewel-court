@@ -35,7 +35,7 @@ func _go() -> void:
 	scene.hud.rules = r
 	scene.hud.refresh()
 	scene.hud.set_turn(0, true)
-	scene.hud.set_status("choose a gem to run")
+	scene.hud.set_status("choose a fighter to run")
 	scene.hud.set_roll_label("C H O O S E")
 	scene.hud.show_roll(4)
 	scene.hud.log("Emerald runs the long road.", LudoLayout.HOUSES[0]["color"])

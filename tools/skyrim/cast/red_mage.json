@@ -1,0 +1,95 @@
+{
+  "name": "red_mage",
+  "faction": "red",
+  "class": "mage",
+  "skin_tint": [
+    1.0,
+    0.93,
+    0.86
+  ],
+  "texture_size": 256,
+  "parts": [
+    {
+      "name": "body",
+      "nif": "meshes/actors/character/character assets/femalebody_1.nif"
+    },
+    {
+      "name": "hands",
+      "nif": "meshes/actors/character/character assets/femalehands_1.nif"
+    },
+    {
+      "name": "feet",
+      "nif": "meshes/actors/character/character assets/femalefeet_1.nif"
+    },
+    {
+      "name": "head",
+      "nif": "meshes/actors/character/character assets/femalehead.nif"
+    },
+    {
+      "name": "eyes",
+      "nif": "meshes/OCR_npcasset/eye/eyesfemale.nif"
+    },
+    {
+      "name": "brows",
+      "nif": "meshes/OCR_npcasset/brows/femalebrows.nif"
+    },
+    {
+      "name": "mouth",
+      "nif": "meshes/OCR_npcasset/mouth/mouthhumanf.nif"
+    },
+    {
+      "name": "magejourneymanrobesf_1",
+      "nif": "meshes/clothes/magejourneyman/magejourneymanrobesf_1.nif"
+    },
+    {
+      "name": "bootslight_1",
+      "nif": "meshes/armor/imperial/f/bootslight_1.nif"
+    },
+    {
+      "name": "gauntletslight_1",
+      "nif": "meshes/armor/imperial/f/gauntletslight_1.nif"
+    },
+    {
+      "name": "hair",
+      "nif": "meshes/KS Hairdo's/Acid.nif"
+    }
+  ],
+  "weapons": [],
+  "clips": [
+    {
+      "name": "idle",
+      "hkx": "meshes/actors/character/animations/female/mt_idle.hkx",
+      "loop": true
+    },
+    {
+      "name": "walk",
+      "hkx": "meshes/actors/character/animations/mag_walkforward.hkx",
+      "loop": true
+    },
+    {
+      "name": "run",
+      "hkx": "meshes/actors/character/animations/mag_runforward.hkx",
+      "loop": true
+    },
+    {
+      "name": "attack",
+      "hkx": "meshes/actors/character/animations/mrh_release.hkx"
+    },
+    {
+      "name": "death",
+      "hkx": "meshes/actors/character/animations/deathanimationa.hkx"
+    },
+    {
+      "name": "cheer",
+      "hkx": "meshes/actors/character/animations/idlemagic_01.hkx"
+    }
+  ],
+  "render": {
+    "res": [
+      420,
+      620
+    ],
+    "view": 315,
+    "poster": true
+  }
+}

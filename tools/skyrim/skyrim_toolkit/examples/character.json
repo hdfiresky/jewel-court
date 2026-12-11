@@ -1,0 +1,43 @@
+{
+  "workspace": {
+    "root": ".",
+    "assets": "../../poc/assets",
+    "out": "out"
+  },
+  "rig": "meshes/actors/character/character assets/skeleton.nif",
+  "parts": [
+    { "name": "body",  "nif": "meshes/actors/character/character assets/femalebody_1.nif" },
+    { "name": "dress", "nif": "meshes/clothes/wench/wenchoutfitf_1.nif" },
+    { "name": "boots", "nif": "meshes/clothes/wench/wenchoutfitbootsf_1.nif" },
+    { "name": "hands", "nif": "meshes/actors/character/character assets/femalehands_1.nif" },
+    { "name": "feet",  "nif": "meshes/actors/character/character assets/femalefeet_1.nif" },
+    { "name": "head",  "nif": "meshes/actors/character/character assets/femalehead.nif" },
+    { "name": "eyes",  "nif": "meshes/OCR_npcasset/eye/eyesfemale.nif" },
+    { "name": "brows", "nif": "meshes/OCR_npcasset/brows/femalebrows.nif" },
+    { "name": "mouth", "nif": "meshes/OCR_npcasset/mouth/mouthhumanf.nif" },
+    { "name": "hair",  "nif": "meshes/KS Hairdo's/Acid.nif" }
+  ],
+  "face_fix": [
+    ["FemaleHead.Mat", "femalehead.dds", "femalebody_1.dds"]
+  ],
+  "animation": {
+    "hkx": "anim/idlewave.hkx",
+    "skeleton": "anim/skeleton.hkx",
+    "frames": 96,
+    "fps": 24,
+    "cycles": 2,
+    "name": "Wave"
+  },
+  "render": {
+    "frames": true,
+    "res": [540, 900],
+    "poster_frame": 30,
+    "contact_sheet": true
+  },
+  "output": {
+    "blend": "skyrim_rig.blend",
+    "glb": "skyrim_rig.glb",
+    "mp4": "wave.mp4",
+    "poster": "poster.png"
+  }
+}

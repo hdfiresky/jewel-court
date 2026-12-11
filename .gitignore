@@ -8,6 +8,15 @@ tools/out/
 __pycache__/
 *.pyc
 
+# Skyrim source assets stay on the player's machine; the pipeline pulls them from the
+# game's Data folder on demand (see tools/skyrim/NOTES.md)
+tools/skyrim/assets/
+tools/skyrim/out/
+tools/skyrim/logs/
+tools/skyrim/*.log
+tools/skyrim/bsa_names.json
+tools/skyrim/extract_missing*.json
+
 # die sheet frames, rebuilt by the harness
 docs/dice_s*.png
 docs/dice_times.txt

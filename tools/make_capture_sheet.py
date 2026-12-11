@@ -1,4 +1,4 @@
-"""Contact sheet for the capture ("delete") animation.
+"""Contact sheet for the capture duel.
 
     python tools/make_capture_sheet.py
 
@@ -15,7 +15,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 
-CROP = (700, 60, 1180, 660)
+CROP = (560, 170, 1040, 770)
 FRAME_W, FRAME_H = 384, 480
 COLS, ROWS = 4, 2
 GUTTER = 14
@@ -23,16 +23,16 @@ CAPTION = 30
 HEADER = 64
 MARGIN = 22
 
-MARKS = ["0.00 s", "0.12 s", "0.24 s", "0.36 s", "0.48 s", "0.60 s", "0.78 s", "1.00 s"]
+MARKS = ["0.00 s", "0.35 s", "0.70 s", "1.05 s", "1.35 s", "1.70 s", "2.00 s", "2.35 s"]
 NOTES = [
-    "attacker and rival share a square",
-    "attacker hops in",
-    "rival lifts off, spinning",
-    "rival arcs across the court",
-    "rival over its own house",
-    "rival lands in the yard",
-    "settle begins",
-    "settled - nothing was deleted",
+    "attacker steps onto the square",
+    "the blow lands",
+    "the rival falls",
+    "the death plays out",
+    "the body lies where it fell",
+    "the body fades away",
+    "the rival reforms in its yard",
+    "an empty square, the attack spent",
 ]
 
 BG = (14, 16, 20)
@@ -57,10 +57,10 @@ def main() -> None:
     sheet = Image.new("RGB", (width, height), BG)
     draw = ImageDraw.Draw(sheet)
 
-    draw.text((MARGIN, 18), "A CAPTURE IS NOT A DELETE", font=font(26, True), fill=INK)
+    draw.text((MARGIN, 18), "A CAPTURE IS A KILL", font=font(26, True), fill=INK)
     draw.text(
         (MARGIN, 44),
-        "the rival gem is thrown home to its yard: spin + arc, then a 0.18 s settle on its pad",
+        "the attacker strikes, the camera pushes in, the rival falls and fades back to its yard",
         font=font(15),
         fill=MUTED,
     )

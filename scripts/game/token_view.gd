@@ -1,7 +1,32 @@
 class_name TokenView
 extends Node3D
+## One Skyrim fighter on the board.
+##
+## The class decides which character model and which clip set is used; the house
+## decides the faction. A token is a miniature of that fighter: idle in the yard,
+## walks or runs between cells, strikes when it captures, falls when it is taken and
+## salutes when its house wins.
 
-const BASE_COLOR_META := "token_owner"
+const CAST := [
+	["green_sword", "green_archer", "green_mage", "green_heavy"],
+	["red_sword", "red_archer", "red_mage", "red_heavy"],
+	["yellow_sword", "yellow_archer", "yellow_mage", "yellow_heavy"],
+	["blue_sword", "blue_archer", "blue_mage", "blue_heavy"],
+]
+const HEIGHT := 0.80
+const SOURCE_HEIGHT := 141.0
+const CLIP := {
+	"idle": "idle",
+	"walk": "walk",
+	"run": "run",
+	"attack": "attack",
+	"death": "death",
+	"cheer": "cheer",
+}
+const SKIN_TERMS := ["hand", "head", "eye", "brow", "mouth", "hair",
+	"femalebody", "malebody", "feet", "foot", "skin"]
+
+static var _scene_cache := {}
 
 var player := 0
 var token := 0
@@ -18,44 +43,101 @@ var _pivot: Node3D
 var _ring: MeshInstance3D
 var _ring_mat: StandardMaterial3D
 var _body: Node3D
+var _anim: AnimationPlayer
 var _time := 0.0
 var _phase := 0.0
 var _scale_target := 1.0
 var _scale_current := 1.0
-var _lift := 0.0
-var _body_mat: StandardMaterial3D
 var _glow := 0.0
 var _glow_target := 0.0
+var _facing := 0.0
+var _wanted_facing := 0.0
+var _char_scale := 1.0
+var _dead := false
+var _moving := false
 
 
-func setup(p: int, t: int, info: Dictionary, scene: PackedScene) -> void:
+func setup(p: int, t: int, info: Dictionary) -> void:
 	player = p
 	token = t
 	house = info
 	_phase = float(p * 4 + t) * 0.7
-	_body = scene.instantiate()
-	add_child(_body)
 	_pivot = Node3D.new()
 	_pivot.name = "Pivot"
-	for child in _body.get_children():
-		if child is MeshInstance3D:
-			child.reparent(_pivot, true)
-	_body.queue_free()
-	_body = _pivot
 	add_child(_pivot)
-	# every mesh on a pawn is either gem or gold; tint by node name
-	_body_mat = _gem_material(p)
-	for node in _body.get_children():
-		if node is MeshInstance3D:
-			var n := String(node.name).to_lower()
-			if n.contains("body") or n.contains("head"):
-				node.material_override = _body_mat
-			else:
-				node.material_override = _gold_material()
+	_body = _load_character(CAST[p][t], house["color"])
+	if _body:
+		_pivot.add_child(_body)
+		# let the camera fill light reach the figures without touching the board
+		for node in _body.find_children("*", "MeshInstance3D", true, false):
+			(node as MeshInstance3D).layers = 2
+		_anim = _body.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		if _anim:
+			_anim.animation_finished.connect(_on_anim_finished)
+	_build_ring()
+	_build_collision()
+	_fit_character()
+	_refresh_ring()
+	_play(CLIP["idle"])
+
+
+func _load_character(name: String, tint: Color) -> Node3D:
+	if _scene_cache.has(name):
+		return (_scene_cache[name] as PackedScene).instantiate() as Node3D
+	var path := "res://assets/cast/%s.glb" % name
+	if not ResourceLoader.exists(path):
+		push_warning("cast missing: " + path)
+		return null
+	var scene: PackedScene = load(path)
+	_scene_cache[name] = scene
+	# Skyrim armour is dark and the court is lit for mood, so a -45 degree key leaves the
+	# figures as silhouettes. Lift the albedo and tint the gear with the house colour;
+	# the camera's character-only fill light does the rest.
+	var probe := scene.instantiate() as Node3D
+	_style_character(probe, tint)
+	probe.free()
+	return scene.instantiate() as Node3D
+
+
+func _style_character(body: Node, tint: Color) -> void:
+	for node in body.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		var mesh: Mesh = mi.mesh
+		if mesh == null:
+			continue
+		for i in mesh.get_surface_count():
+			var mat := mi.get_active_material(i)
+			if not (mat is StandardMaterial3D):
+				continue
+			var m: StandardMaterial3D = mat
+			var low := m.resource_name.to_lower()
+			var gear := true
+			for term in SKIN_TERMS:
+				if low.contains(term):
+					gear = false
+					break
+			if gear:
+				m.albedo_color = Color(1, 1, 1).lerp(tint, 0.34)
+			m.rim_enabled = true
+			m.rim = 0.3
+			m.rim_tint = 0.3
+
+
+func _fit_character() -> void:
+	if _body == null:
+		return
+	# Skyrim characters are ~141 game units tall; weapons may poke above that, which is
+	# expected, so fitting the mesh box would shrink whoever holds a raised axe.
+	_char_scale = HEIGHT / SOURCE_HEIGHT
+	_body.scale = Vector3.ONE * _char_scale
+	_body.position.y = 0.0
+
+
+func _build_ring() -> void:
 	_ring = MeshInstance3D.new()
 	var torus := TorusMesh.new()
-	torus.inner_radius = 0.225
-	torus.outer_radius = 0.275
+	torus.inner_radius = 0.235
+	torus.outer_radius = 0.285
 	torus.rings = 24
 	torus.ring_segments = 8
 	_ring.mesh = torus
@@ -65,11 +147,12 @@ func setup(p: int, t: int, info: Dictionary, scene: PackedScene) -> void:
 	_ring_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	_ring_mat.albedo_color = Color(house["color"], 0.0)
 	_ring_mat.disable_receive_shadows = true
-	_ring_mat.no_depth_test = false
 	_ring.material_override = _ring_mat
 	_ring.position.y = 0.012
 	add_child(_ring)
 
+
+func _build_collision() -> void:
 	var body := StaticBody3D.new()
 	body.collision_layer = 2
 	body.collision_mask = 0
@@ -77,41 +160,11 @@ func setup(p: int, t: int, info: Dictionary, scene: PackedScene) -> void:
 	var shape := CollisionShape3D.new()
 	var cyl := CylinderShape3D.new()
 	cyl.radius = 0.17
-	cyl.height = 0.62
+	cyl.height = 0.72
 	shape.shape = cyl
-	shape.position.y = 0.31
+	shape.position.y = 0.36
 	body.add_child(shape)
 	add_child(body)
-
-
-static func _gem_material(p: int) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	var c: Color = LudoLayout.HOUSES[p]["color"].darkened(0.32)
-	m.albedo_color = c
-	m.metallic = 0.16
-	m.roughness = 0.30
-	m.rim_enabled = true
-	m.rim = 0.08
-	m.rim_tint = 0.2
-	m.emission_enabled = true
-	m.emission = c
-	m.emission_energy_multiplier = 0.06
-	m.metallic_specular = 0.55
-	m.clearcoat_enabled = true
-	m.clearcoat = 0.22
-	m.clearcoat_roughness = 0.3
-	return m
-
-
-static func _gold_material() -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color("#d7a95a")
-	m.metallic = 1.0
-	m.roughness = 0.27
-	m.rim_enabled = true
-	m.rim = 0.2
-	m.rim_tint = 0.5
-	return m
 
 
 func set_body_glow(amount: float) -> void:
@@ -124,47 +177,97 @@ func place(world: Vector3, scale_value: float = 1.0, instant := true) -> void:
 		_scale_current = scale_value
 		_scale_target = scale_value
 		scale = Vector3.ONE * scale_value
+		# stand facing the middle of the board, not all staring the same way
+		var to_centre := Vector2(-world.x, -world.z)
+		if to_centre.length() > 0.05:
+			_wanted_facing = atan2(to_centre.x, to_centre.y)
+			_facing = _wanted_facing
+			_pivot.rotation.y = _facing
 	else:
 		_scale_target = scale_value
 
 
-func animate_hop(world: Vector3, duration: float, height := 0.16) -> void:
+func face_towards(world: Vector3) -> void:
+	var d := world - position
+	if d.length() > 0.001:
+		# the Skyrim rig faces its -Z axis, so aim the model's back down the travel vector
+		_wanted_facing = atan2(-d.x, -d.z)
+
+
+## Glide one cell while the fighter walks or runs. `duration` is the time on the board,
+## not the clip length: the loop's playback rate is matched to the distance covered.
+func step_to(world: Vector3, duration: float, running := false) -> void:
 	var start := position
-	var tween := create_tween()
-	tween.tween_method(_hop_at.bind(start, world, height), 0.0, 1.0, duration)
-	await tween.finished
+	var dist := start.distance_to(world)
+	face_towards(world)
+	_moving = true
+	var clip_speed := clampf(dist / maxf(duration, 0.01) / (1.6 if running else 1.0), 0.7, 2.2)
+	_play(CLIP["run"] if running else CLIP["walk"], true, clip_speed)
+	var tw := create_tween()
+	tw.tween_method(_slide.bind(start, world), 0.0, 1.0, duration).set_trans(Tween.TRANS_SINE)
+	await tw.finished
+	_moving = false
+	_play(CLIP["idle"], true, 1.0)
+
+
+func _slide(t: float, start: Vector3, world: Vector3) -> void:
+	position = start.lerp(world, t)
+
+
+## Kept for the goal ceremony: a small hop and a cheer.
+func celebrate() -> void:
+	_dead = false
+	_play(CLIP["cheer"], false, 1.0)
+	var tw := create_tween()
+	tw.tween_property(_pivot, "position:y", 0.10, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_pivot, "position:y", 0.0, 0.30).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+
+
+func attack() -> void:
+	_dead = false
+	_play(CLIP["attack"], false, 1.0)
+
+
+func die() -> void:
+	_dead = true
+	_play(CLIP["death"], false, 1.0)
+
+
+## The body fades out where it fell and the fighter reforms in its yard.
+func vanish_home(world: Vector3, duration := 0.34) -> void:
+	if _body:
+		var tw := create_tween()
+		tw.tween_property(_body, "scale", Vector3.ZERO, duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		await tw.finished
 	position = world
-	_pivot.rotation.z = 0.0
-
-
-func _hop_at(t: float, start: Vector3, world: Vector3, height: float) -> void:
-	position = start.lerp(world, t) + Vector3(0, sin(t * PI) * height, 0)
-	_pivot.rotation.z = sin(t * PI) * 0.12 * signf(world.x - start.x)
-
-
-func animate_flight(world: Vector3, scale_value: float, duration: float, height := 0.9) -> void:
-	var start := position
-	_scale_target = scale_value
-	var tween := create_tween()
-	tween.tween_method(_fly_at.bind(start, world, height), 0.0, 1.0, duration)
-	await tween.finished
-	position = world
-	_pivot.rotation.y = 0.0
-
-
-func _fly_at(t: float, start: Vector3, world: Vector3, height: float) -> void:
-	position = start.lerp(world, t) + Vector3(0, sin(t * PI) * height, 0)
-	_pivot.rotation.y = t * TAU * 1.5
+	_dead = false
+	if _body:
+		var grow := create_tween()
+		grow.tween_property(_body, "scale", Vector3.ONE * _char_scale, duration * 0.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		await grow.finished
+	_play(CLIP["idle"], true, 1.0)
 
 
 func set_scale_target(v: float) -> void:
 	_scale_target = v
 
 
-func celebrate() -> void:
-	var tw := create_tween()
-	tw.tween_property(_pivot, "position:y", 0.16, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(_pivot, "position:y", 0.0, 0.30).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+func _play(clip: String, loop := true, speed := 1.0) -> void:
+	if _anim == null or not _anim.has_animation(clip):
+		return
+	var anim: Animation = _anim.get_animation(clip)
+	if anim:
+		anim.loop_mode = Animation.LOOP_LINEAR if loop else Animation.LOOP_NONE
+	if _anim.current_animation == clip and _anim.is_playing() and loop:
+		_anim.speed_scale = speed
+		return
+	_anim.speed_scale = speed
+	_anim.play(clip, 0.12 if loop else 0.06)
+
+
+func _on_anim_finished(clip: String) -> void:
+	if clip == CLIP["attack"] and not _dead:
+		_play(CLIP["idle"], true, 1.0)
 
 
 func _refresh_ring() -> void:
@@ -176,7 +279,6 @@ func _refresh_ring() -> void:
 		_ring_mat.albedo_color = Color(1, 0.95, 0.82, 0.85)
 	else:
 		_ring_mat.albedo_color = Color(house["color"], 0.0)
-	_glow_target = 0.95 if selectable else 0.0
 
 
 func _process(delta: float) -> void:
@@ -184,14 +286,16 @@ func _process(delta: float) -> void:
 	_scale_current = lerpf(_scale_current, _scale_target, minf(1.0, delta * 9.0))
 	scale = Vector3.ONE * _scale_current
 	_glow = lerpf(_glow, _glow_target, minf(1.0, delta * 6.0))
-	if _body_mat:
-		_body_mat.emission_energy_multiplier = 0.30 + _glow * 0.9
-	if selectable:
-		_pivot.position.y = 0.02 + sin(_time * 3.1 + _phase) * 0.018
-		_ring.rotation.y += delta * 1.2
-		_ring.scale = Vector3.ONE * (1.0 + sin(_time * 3.0 + _phase) * 0.06)
-	elif hovered:
-		_pivot.position.y = 0.012
-		_ring.scale = Vector3.ONE * 1.04
-	else:
-		_pivot.position.y = lerpf(_pivot.position.y, 0.0, delta * 8.0)
+	if _ring:
+		if selectable:
+			_ring.rotation.y += delta * 1.2
+			_ring.scale = Vector3.ONE * (1.0 + sin(_time * 3.0 + _phase) * 0.06)
+			_ring_mat.albedo_color = Color(1.0, 0.97, 0.86, 0.95)
+		elif hovered:
+			_ring.scale = Vector3.ONE * 1.04
+			_ring_mat.albedo_color = Color(1, 0.95, 0.82, 0.85)
+		else:
+			_ring.scale = Vector3.ONE
+			_ring_mat.albedo_color = Color(house["color"], 0.16 + 0.1 * sin(_time * 1.6 + _phase))
+	_facing = lerp_angle(_facing, _wanted_facing, minf(1.0, delta * 10.0))
+	_pivot.rotation.y = _facing

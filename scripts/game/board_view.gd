@@ -4,6 +4,9 @@ extends Node3D
 signal captured(at: Vector3, victim: int)
 signal heart_pulsed(player: int)
 signal dice_impact(at: Vector3, strength: float)
+signal move_started(token: TokenView)
+signal move_finished()
+signal duel_started(at: Vector3)
 
 const TRAY_XZ := Vector2(5.45, 3.45)
 const TABLE_Y := -0.4525
@@ -129,14 +132,13 @@ func _build_heart() -> void:
 
 
 func _build_tokens() -> void:
-	var pawn: PackedScene = load("res://assets/models/pawn.glb")
 	for p in LudoRules.PLAYERS:
 		var row := []
 		for t in LudoRules.TOKENS:
 			var token := TokenView.new()
 			token.name = "T%d_%d" % [p, t]
 			add_child(token)
-			token.setup(p, t, LudoLayout.HOUSES[p], pawn)
+			token.setup(p, t, LudoLayout.HOUSES[p])
 			token.place(LudoLayout.base_slot(p, t), 1.0)
 			row.append(token)
 		tokens.append(row)
@@ -415,7 +417,9 @@ func play_move(event: Dictionary, rules: LudoRules) -> void:
 	var token: TokenView = tokens[p][t]
 	var steps: Array = event["steps"]
 	var count := maxi(steps.size(), 1)
-	var step_time := clampf(1.5 / count, 0.075, 0.19)
+	var step_time := clampf(1.9 / count, 0.10, 0.26)
+	var running := count > 2
+	move_started.emit(token)
 	for i in steps.size():
 		var progress: int = steps[i]
 		var target: Vector3
@@ -427,9 +431,9 @@ func play_move(event: Dictionary, rules: LudoRules) -> void:
 		var is_first := i == 0
 		var yard_entry: bool = is_first and bool(event["yard"])
 		if yard_entry:
-			await token.animate_hop(target, 0.34, 0.34)
+			await token.step_to(target, 0.55, true)
 		else:
-			await token.animate_hop(target, step_time, 0.155)
+			await token.step_to(target, step_time, running and i < steps.size() - 1)
 		Sound.hop(i)
 		if event["goal"] and progress >= LudoRules.GOAL:
 			token.set_scale_target(0.40)
@@ -439,22 +443,29 @@ func play_move(event: Dictionary, rules: LudoRules) -> void:
 	if not event["captured"].is_empty():
 		var at := token.position
 		var hits: Array = event["captured"]
+		duel_started.emit(at)
+		token.attack()
 		for i in hits.size():
 			var hit: Dictionary = hits[i]
 			var victim: TokenView = tokens[hit["player"]][hit["token"]]
-			var home := LudoLayout.base_slot(hit["player"], hit["token"])
 			# a pile of victims is one event, not twelve stacked fireworks
 			if i < 3:
 				captured.emit(at, hit["player"])
-			victim.animate_flight(home, 1.0, 0.6, 1.0)
-	await get_tree().create_timer(0.62).timeout
+			victim.die()
+		await get_tree().create_timer(1.3).timeout
+		for hit in hits:
+			var victim: TokenView = tokens[hit["player"]][hit["token"]]
+			var home := LudoLayout.base_slot(hit["player"], hit["token"])
+			victim.vanish_home(home)
+		await get_tree().create_timer(0.8).timeout
 	await settle(rules)
+	move_finished.emit()
 
 
 func send_home(player: int, token: int) -> void:
 	var victim: TokenView = tokens[player][token]
 	var home := LudoLayout.base_slot(player, token)
-	await victim.animate_flight(home, 1.0, 0.6, 1.0)
+	await victim.vanish_home(home)
 
 
 func _pulse_heart() -> void:

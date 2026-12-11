@@ -1,0 +1,100 @@
+{
+  "name": "green_archer",
+  "faction": "green",
+  "class": "archer",
+  "skin_tint": [
+    0.6,
+    0.86,
+    0.56
+  ],
+  "texture_size": 256,
+  "parts": [
+    {
+      "name": "body",
+      "nif": "meshes/actors/character/character assets/femalebody_1.nif"
+    },
+    {
+      "name": "hands",
+      "nif": "meshes/actors/character/character assets/femalehands_1.nif"
+    },
+    {
+      "name": "feet",
+      "nif": "meshes/actors/character/character assets/femalefeet_1.nif"
+    },
+    {
+      "name": "head",
+      "nif": "meshes/actors/character/character assets/femalehead.nif"
+    },
+    {
+      "name": "eyes",
+      "nif": "meshes/OCR_npcasset/eye/eyesfemale.nif"
+    },
+    {
+      "name": "brows",
+      "nif": "meshes/OCR_npcasset/brows/femalebrows.nif"
+    },
+    {
+      "name": "mouth",
+      "nif": "meshes/OCR_npcasset/mouth/mouthhumanf.nif"
+    },
+    {
+      "name": "cuirassf_1",
+      "nif": "meshes/armor/orcish/cuirassf_1.nif"
+    },
+    {
+      "name": "bootsf_1",
+      "nif": "meshes/armor/orcish/bootsf_1.nif"
+    },
+    {
+      "name": "gauntletsf_1",
+      "nif": "meshes/armor/orcish/gauntletsf_1.nif"
+    },
+    {
+      "name": "hair",
+      "nif": "meshes/KS Hairdo's/AbracadabraBraid.nif"
+    }
+  ],
+  "weapons": [
+    {
+      "nif": "meshes/weapons/orcish/orcishbow.nif",
+      "bone": "WEAPON"
+    }
+  ],
+  "clips": [
+    {
+      "name": "idle",
+      "hkx": "meshes/actors/character/animations/bow_idleheld.hkx",
+      "loop": true
+    },
+    {
+      "name": "walk",
+      "hkx": "meshes/actors/character/animations/bow_walkforward.hkx",
+      "loop": true
+    },
+    {
+      "name": "run",
+      "hkx": "meshes/actors/character/animations/bow_runforward.hkx",
+      "loop": true
+    },
+    {
+      "name": "attack",
+      "hkx": "meshes/actors/character/animations/bow_release.hkx"
+    },
+    {
+      "name": "death",
+      "hkx": "meshes/actors/character/animations/deathanimationa.hkx"
+    },
+    {
+      "name": "cheer",
+      "hkx": "meshes/actors/character/animations/spectatorcheer.hkx"
+    }
+  ],
+  "render": {
+    "res": [
+      420,
+      620
+    ],
+    "view": 315,
+    "poster": true
+  }
+}

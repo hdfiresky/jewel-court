@@ -1,0 +1,100 @@
+{
+  "name": "red_heavy",
+  "faction": "red",
+  "class": "heavy",
+  "skin_tint": [
+    1.0,
+    0.93,
+    0.86
+  ],
+  "texture_size": 256,
+  "parts": [
+    {
+      "name": "body",
+      "nif": "meshes/actors/character/character assets/femalebody_1.nif"
+    },
+    {
+      "name": "hands",
+      "nif": "meshes/actors/character/character assets/femalehands_1.nif"
+    },
+    {
+      "name": "feet",
+      "nif": "meshes/actors/character/character assets/femalefeet_1.nif"
+    },
+    {
+      "name": "head",
+      "nif": "meshes/actors/character/character assets/femalehead.nif"
+    },
+    {
+      "name": "eyes",
+      "nif": "meshes/OCR_npcasset/eye/eyesfemale.nif"
+    },
+    {
+      "name": "brows",
+      "nif": "meshes/OCR_npcasset/brows/femalebrows.nif"
+    },
+    {
+      "name": "mouth",
+      "nif": "meshes/OCR_npcasset/mouth/mouthhumanf.nif"
+    },
+    {
+      "name": "cuirassmedium_1",
+      "nif": "meshes/armor/imperial/f/cuirassmedium_1.nif"
+    },
+    {
+      "name": "bootsheavy_1",
+      "nif": "meshes/armor/imperial/f/bootsheavy_1.nif"
+    },
+    {
+      "name": "gauntletsheavy_1",
+      "nif": "meshes/armor/imperial/f/gauntletsheavy_1.nif"
+    },
+    {
+      "name": "helmetfullface_1",
+      "nif": "meshes/armor/imperial/helmetfullface_1.nif"
+    }
+  ],
+  "weapons": [
+    {
+      "nif": "meshes/weapons/steel/steelwarhammer.nif",
+      "bone": "WEAPON"
+    }
+  ],
+  "clips": [
+    {
+      "name": "idle",
+      "hkx": "meshes/actors/character/animations/2hm_idle.hkx",
+      "loop": true
+    },
+    {
+      "name": "walk",
+      "hkx": "meshes/actors/character/animations/2hm_walkforward.hkx",
+      "loop": true
+    },
+    {
+      "name": "run",
+      "hkx": "meshes/actors/character/animations/2hm_runforward.hkx",
+      "loop": true
+    },
+    {
+      "name": "attack",
+      "hkx": "meshes/actors/character/animations/2hm_attackpowerforward.hkx"
+    },
+    {
+      "name": "death",
+      "hkx": "meshes/actors/character/animations/deathanimationa.hkx"
+    },
+    {
+      "name": "cheer",
+      "hkx": "meshes/actors/character/animations/spectatorcheer.hkx"
+    }
+  ],
+  "render": {
+    "res": [
+      420,
+      620
+    ],
+    "view": 315,
+    "poster": true
+  }
+}

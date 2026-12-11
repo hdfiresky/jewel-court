@@ -1,0 +1,95 @@
+{
+  "name": "yellow_mage",
+  "faction": "yellow",
+  "class": "mage",
+  "skin_tint": [
+    1.0,
+    0.95,
+    0.76
+  ],
+  "texture_size": 256,
+  "parts": [
+    {
+      "name": "body",
+      "nif": "meshes/actors/character/character assets/femalebody_1.nif"
+    },
+    {
+      "name": "hands",
+      "nif": "meshes/actors/character/character assets/femalehands_1.nif"
+    },
+    {
+      "name": "feet",
+      "nif": "meshes/actors/character/character assets/femalefeet_1.nif"
+    },
+    {
+      "name": "head",
+      "nif": "meshes/actors/character/character assets/femalehead.nif"
+    },
+    {
+      "name": "eyes",
+      "nif": "meshes/OCR_npcasset/eye/eyesfemale.nif"
+    },
+    {
+      "name": "brows",
+      "nif": "meshes/OCR_npcasset/brows/femalebrows.nif"
+    },
+    {
+      "name": "mouth",
+      "nif": "meshes/OCR_npcasset/mouth/mouthhumanf.nif"
+    },
+    {
+      "name": "thalmorrobesf_1",
+      "nif": "meshes/clothes/thalmor/thalmorrobesf_1.nif"
+    },
+    {
+      "name": "thalmorhoodf_1",
+      "nif": "meshes/clothes/thalmor/thalmorhoodf_1.nif"
+    },
+    {
+      "name": "thalmorbootsf",
+      "nif": "meshes/clothes/thalmor/thalmorbootsf.nif"
+    },
+    {
+      "name": "thalmorglovesf_1",
+      "nif": "meshes/clothes/thalmor/thalmorglovesf_1.nif"
+    }
+  ],
+  "weapons": [],
+  "clips": [
+    {
+      "name": "idle",
+      "hkx": "meshes/actors/character/animations/female/mt_idle.hkx",
+      "loop": true
+    },
+    {
+      "name": "walk",
+      "hkx": "meshes/actors/character/animations/mag_walkforward.hkx",
+      "loop": true
+    },
+    {
+      "name": "run",
+      "hkx": "meshes/actors/character/animations/mag_runforward.hkx",
+      "loop": true
+    },
+    {
+      "name": "attack",
+      "hkx": "meshes/actors/character/animations/mrh_release.hkx"
+    },
+    {
+      "name": "death",
+      "hkx": "meshes/actors/character/animations/deathanimationa.hkx"
+    },
+    {
+      "name": "cheer",
+      "hkx": "meshes/actors/character/animations/idlemagic_01.hkx"
+    }
+  ],
+  "render": {
+    "res": [
+      420,
+      620
+    ],
+    "view": 315,
+    "poster": true
+  }
+}

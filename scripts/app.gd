@@ -27,6 +27,8 @@ var match_id := 0
 var _pause_open := false
 var _mouse_press := Vector2(-999, -999)
 var _dragging := false
+var cinematic := false
+var _duel_until_ms := 0
 
 
 func _ready() -> void:
@@ -46,6 +48,9 @@ func _ready() -> void:
 	board.captured.connect(_on_capture)
 	board.dice_impact.connect(_on_dice_impact)
 	board.heart_pulsed.connect(_on_heart)
+	board.move_started.connect(_on_move_started)
+	board.move_finished.connect(_on_move_finished)
+	board.duel_started.connect(_on_duel)
 	_build_ui()
 	rules.reset()
 	board.sync(rules)
@@ -90,6 +95,7 @@ func _build_ui() -> void:
 	hud.leave_requested.connect(_go_menu)
 	hud.again_requested.connect(_restart)
 	hud.help_requested.connect(_open_help)
+	hud.cinematic_toggled.connect(_on_cinematic)
 	menu.start_requested.connect(_start_match)
 	menu.help_requested.connect(_open_help)
 	help.closed.connect(_on_help_closed)
@@ -349,7 +355,7 @@ func _do_roll() -> void:
 		return
 	var moves := rules.legal_moves(rules.current, roll)
 	if moves.is_empty():
-		hud.toast("No gem can move.", UiKit.MUTED)
+		hud.toast("No fighter can move.", UiKit.MUTED)
 		hud.log("%s has no road this roll." % LudoLayout.HOUSES[rules.current]["name"], UiKit.MUTED)
 		Sound.play("invalid")
 		await _delay(1.15)
@@ -372,7 +378,7 @@ func _do_roll() -> void:
 		_execute(moves[0])
 		return
 	board.set_movable(rules.current, moves)
-	hud.set_status("choose a gem to run")
+	hud.set_status("choose a fighter to run")
 	hud.set_roll_label("C H O O S E")
 	state = STATE_SELECTING
 	busy = false
@@ -402,17 +408,17 @@ func _execute(token: int) -> void:
 		if captured.size() == 1 and taken.size() == 1:
 			messages.append("%s takes %s on the run." % [house["name"], LudoLayout.HOUSES[captured[0]["player"]]["name"]])
 		else:
-			messages.append("%s sweeps %d gems off the court." % [house["name"], captured.size()])
-		hud.toast("A capture — roll again." if captured.size() == 1 else "%d gems sent home — roll again." % captured.size(), house["color"])
+			messages.append("%s sweeps %d fighters off the court." % [house["name"], captured.size()])
+		hud.toast("A capture — roll again." if captured.size() == 1 else "%d fighters sent home — roll again." % captured.size(), house["color"])
 		Sound.play("capture")
 		camera_rig.shake(0.55)
 	if event["goal"]:
 		messages.append("%s reaches the heartstone." % house["name"])
-		hud.toast("A gem reaches the heartstone.", Color("#ffe6a8"))
+		hud.toast("A fighter reaches the heartstone.", Color("#ffe6a8"))
 		Sound.play("goal")
 	if messages.is_empty():
 		if event["yard"]:
-			messages.append("%s brings a gem into the court." % house["name"])
+			messages.append("%s brings a fighter into the court." % house["name"])
 		else:
 			messages.append("%s runs %d." % [house["name"], int(event["to"]) - int(event["from"])])
 	hud.log(messages[0], house["color"])
@@ -457,6 +463,8 @@ func _finish() -> void:
 	fx.confetti(Vector3.ZERO)
 	Sound.play("win")
 	var p := rules.winner
+	for t in 4:
+		board.tokens[p][t].celebrate()
 	hud.log("%s claims the heartstone." % LudoLayout.HOUSES[p]["name"], LudoLayout.HOUSES[p]["color"])
 	await _delay(1.4)
 	hud.open_gameover(p, rules.rolls, rules.captures[p])
@@ -464,6 +472,36 @@ func _finish() -> void:
 
 func _on_capture(at: Vector3, victim: int) -> void:
 	fx.capture(at, LudoLayout.HOUSES[victim]["color"])
+
+
+func _on_move_started(token: TokenView) -> void:
+	if cinematic:
+		camera_rig.follow(token)
+
+
+func _on_move_finished() -> void:
+	if cinematic and Time.get_ticks_msec() >= _duel_until_ms:
+		camera_rig.stop_follow()
+
+
+func _on_duel(at: Vector3) -> void:
+	_duel_until_ms = Time.get_ticks_msec() + 2400
+	camera_rig.duel(at)
+
+
+func _toggle_cinematic() -> void:
+	_on_cinematic(not cinematic)
+
+
+func _on_cinematic(on: bool) -> void:
+	cinematic = on
+	camera_rig.cinematic = on
+	hud.set_cinematic(on)
+	camera_rig.frame_game()
+	if on:
+		hud.toast("Cinematic camera on.", UiKit.GOLD)
+	else:
+		hud.toast("Cinematic camera off.", UiKit.MUTED)
 
 
 func _on_heart(player: int) -> void:
@@ -543,6 +581,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_F3:
 			board.toggle_debug_cells()
+			get_viewport().set_input_as_handled()
+		elif event.keycode == KEY_C:
+			_toggle_cinematic()
 			get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT:

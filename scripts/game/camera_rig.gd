@@ -21,6 +21,9 @@ var _time := 0.0
 var _shake := 0.0
 var _drift := true
 var _speed := 4.5
+var follow_target: Node3D
+var _duel_time := 0.0
+var cinematic := false
 
 
 func _ready() -> void:
@@ -34,9 +37,19 @@ func _ready() -> void:
 	cam.far = 120.0
 	cam.position.z = dist
 	pitch_node.add_child(cam)
+	# a soft key that rides the camera and lights only the characters (layer 2), so the
+	# court keeps its mood while the miniatures stay readable from any angle
+	var fill := DirectionalLight3D.new()
+	fill.light_energy = 1.0
+	fill.light_color = Color(1.0, 0.95, 0.88)
+	fill.light_cull_mask = 2
+	fill.shadow_enabled = false
+	fill.rotation_degrees = Vector3(-22.0, 0.0, 0.0)
+	yaw_node.add_child(fill)
 
 
 func frame_menu() -> void:
+	follow_target = null
 	target_pivot = Vector3(0.0, 0.30, 0.10)
 	target_yaw = deg_to_rad(-31.0)
 	target_pitch = deg_to_rad(-31.0)
@@ -46,12 +59,42 @@ func frame_menu() -> void:
 
 
 func frame_game() -> void:
+	follow_target = null
+	_duel_time = 0.0
 	target_pivot = Vector3(0.30, 0.12, 0.25)
 	target_yaw = deg_to_rad(24.0)
 	target_pitch = deg_to_rad(-50.5)
-	target_dist = 18.6
+	target_dist = 14.6 if cinematic else 18.6
 	_drift = true
 	_speed = 3.6
+
+
+## Track a moving piece closely: the cinematic camera mode.
+func follow(node: Node3D) -> void:
+	follow_target = node
+	target_pitch = deg_to_rad(-34.0)
+	target_dist = 4.6
+	_drift = false
+	_speed = 5.0
+
+
+func stop_follow() -> void:
+	if follow_target == null:
+		return
+	follow_target = null
+	if _duel_time <= 0.0:
+		frame_game()
+
+
+## Push in on a capture: the attacker's strike and the fall happen in this shot.
+func duel(at: Vector3) -> void:
+	follow_target = null
+	_drift = false
+	target_pivot = at + Vector3(0, 0.45, 0)
+	target_pitch = deg_to_rad(-24.0)
+	target_dist = 3.3
+	_speed = 7.5
+	_duel_time = 2.4
 
 
 func focus_tray(tray: Vector3) -> void:
@@ -85,6 +128,12 @@ func zoom(step: float) -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	if follow_target:
+		target_pivot = follow_target.position + Vector3(0, 0.22, 0)
+	if _duel_time > 0.0:
+		_duel_time -= delta
+		if _duel_time <= 0.0:
+			frame_game()
 	var k := 1.0 - exp(-delta * _speed)
 	pivot = pivot.lerp(target_pivot, k)
 	yaw = lerp_angle(yaw, target_yaw, k)

@@ -8,6 +8,7 @@ signal restart_requested
 signal leave_requested
 signal help_requested
 signal again_requested
+signal cinematic_toggled(on: bool)
 
 var rules: LudoRules
 var humans := 1
@@ -29,6 +30,8 @@ var _toast: PanelContainer
 var _toast_label: Label
 var _toast_tween: Tween
 var _sound_btn: Button
+var _cine_btn: Button
+var _cine := false
 var _pause: Control
 var _over: Control
 var _over_title: Label
@@ -100,7 +103,7 @@ func _build_brand() -> void:
 func _build_top_buttons() -> void:
 	var row := HBoxContainer.new()
 	row.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	row.offset_left = -210
+	row.offset_left = -258
 	row.offset_right = -44
 	row.offset_top = 34
 	row.offset_bottom = 82
@@ -108,15 +111,20 @@ func _build_top_buttons() -> void:
 	row.add_theme_constant_override("separation", 10)
 	row.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(row)
+	_cine_btn = UiKit.icon_button("icon_cam")
+	_cine_btn.tooltip_text = "Cinematic camera (C)"
+	_cine_btn.pressed.connect(_on_cinema)
 	_sound_btn = UiKit.icon_button("icon_sound_on")
 	_sound_btn.pressed.connect(_on_sound)
 	var help := UiKit.icon_button("icon_help")
 	help.pressed.connect(_on_help)
 	var menu := UiKit.icon_button("icon_home")
 	menu.pressed.connect(func() -> void: pause_requested.emit())
+	row.add_child(_cine_btn)
 	row.add_child(_sound_btn)
 	row.add_child(help)
 	row.add_child(menu)
+	set_cinematic(false)
 
 
 func _build_banner() -> void:
@@ -456,6 +464,25 @@ func _on_sound() -> void:
 	Sound.set_muted(_muted)
 
 
+func _on_cinema() -> void:
+	_cine = not _cine
+	cinematic_toggled.emit(_cine)
+
+
+func set_cinematic(on: bool) -> void:
+	_cine = on
+	if _cine_btn == null:
+		return
+	_cine_btn.modulate = Color(1.0, 0.94, 0.78) if on else Color(1, 1, 1, 0.62)
+	var style := _cine_btn.get_theme_stylebox("normal")
+	if style is StyleBoxFlat:
+		var s: StyleBoxFlat = style.duplicate()
+		s.border_color = Color(0.85, 0.7, 0.41, 0.9 if on else 0.18)
+		s.bg_color = Color(0.14, 0.13, 0.09, 0.9) if on else Color(0.06, 0.08, 0.09, 0.66)
+		_cine_btn.add_theme_stylebox_override("normal", s)
+		_cine_btn.add_theme_stylebox_override("pressed", s)
+
+
 func set_muted(v: bool) -> void:
 	_muted = v
 	var tex := UiKit.icon("icon_sound_off" if v else "icon_sound_on")
@@ -562,13 +589,13 @@ func open_gameover(player: int, rolls: int, captures: int) -> void:
 	_over_title = UiKit.label("%s REIGNS" % house["name"].to_upper(), UiKit.spaced(UiKit.serif(), 2.0), 44, UiKit.TEXT)
 	_over_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_over_title)
-	_over_sub = UiKit.label("Four gems at the heartstone.", UiKit.sans(), 15, Color(house["pale"], 0.9))
+	_over_sub = UiKit.label("Four fighters at the heartstone.", UiKit.sans(), 15, Color(house["pale"], 0.9))
 	_over_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_over_sub)
 	v.add_child(UiKit.gold_rule(420))
 	_over_stats = UiKit.label("", UiKit.sans(), 14, UiKit.MUTED)
 	_over_stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_over_stats.text = "%d rolls  ·  %d captures  ·  %d gems home" % [rolls, captures, 4]
+	_over_stats.text = "%d rolls  ·  %d captures  ·  %d fighters home" % [rolls, captures, 4]
 	v.add_child(_over_stats)
 	var again := UiKit.button_primary("PLAY AGAIN", 340, 56)
 	again.pressed.connect(func() -> void: again_requested.emit())

@@ -1,0 +1,100 @@
+{
+  "name": "blue_heavy",
+  "faction": "blue",
+  "class": "heavy",
+  "skin_tint": [
+    1.0,
+    0.98,
+    0.94
+  ],
+  "texture_size": 256,
+  "parts": [
+    {
+      "name": "body",
+      "nif": "meshes/actors/character/character assets/femalebody_1.nif"
+    },
+    {
+      "name": "hands",
+      "nif": "meshes/actors/character/character assets/femalehands_1.nif"
+    },
+    {
+      "name": "feet",
+      "nif": "meshes/actors/character/character assets/femalefeet_1.nif"
+    },
+    {
+      "name": "head",
+      "nif": "meshes/actors/character/character assets/femalehead.nif"
+    },
+    {
+      "name": "eyes",
+      "nif": "meshes/OCR_npcasset/eye/eyesfemale.nif"
+    },
+    {
+      "name": "brows",
+      "nif": "meshes/OCR_npcasset/brows/femalebrows.nif"
+    },
+    {
+      "name": "mouth",
+      "nif": "meshes/OCR_npcasset/mouth/mouthhumanf.nif"
+    },
+    {
+      "name": "cuirasssleeved_1",
+      "nif": "meshes/armor/stormcloaks/cuirasssleeved_1.nif"
+    },
+    {
+      "name": "bootsm_1",
+      "nif": "meshes/armor/stormcloaks/bootsm_1.nif"
+    },
+    {
+      "name": "glovesf_1",
+      "nif": "meshes/armor/stormcloaks/glovesf_1.nif"
+    },
+    {
+      "name": "helmetf_1",
+      "nif": "meshes/armor/stormcloaks/helmetf_1.nif"
+    }
+  ],
+  "weapons": [
+    {
+      "nif": "meshes/weapons/steel/steelbattleaxe.nif",
+      "bone": "WEAPON"
+    }
+  ],
+  "clips": [
+    {
+      "name": "idle",
+      "hkx": "meshes/actors/character/animations/2hm_idle.hkx",
+      "loop": true
+    },
+    {
+      "name": "walk",
+      "hkx": "meshes/actors/character/animations/2hm_walkforward.hkx",
+      "loop": true
+    },
+    {
+      "name": "run",
+      "hkx": "meshes/actors/character/animations/2hm_runforward.hkx",
+      "loop": true
+    },
+    {
+      "name": "attack",
+      "hkx": "meshes/actors/character/animations/2hm_attackpowerforward.hkx"
+    },
+    {
+      "name": "death",
+      "hkx": "meshes/actors/character/animations/deathanimationa.hkx"
+    },
+    {
+      "name": "cheer",
+      "hkx": "meshes/actors/character/animations/spectatorcheer.hkx"
+    }
+  ],
+  "render": {
+    "res": [
+      420,
+      620
+    ],
+    "view": 315,
+    "poster": true
+  }
+}

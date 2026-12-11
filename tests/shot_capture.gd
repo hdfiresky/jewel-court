@@ -1,8 +1,9 @@
 extends SceneTree
-## Frame-by-frame record of a capture: a rival gem is not deleted, it is thrown
-## home to its yard.  godot --path . --script res://tests/shot_capture.gd
+## Frame-by-frame record of a capture: the attacker strikes, the rival falls, the
+## camera pushes in and the body fades back to its yard.
+##   godot --path . --script res://tests/shot_capture.gd
 
-const MARKS := [0.00, 0.12, 0.24, 0.36, 0.48, 0.60, 0.78, 1.00]
+const MARKS := [0.00, 0.35, 0.70, 1.05, 1.35, 1.70, 2.00, 2.35]
 
 var scene
 var rig
@@ -61,4 +62,5 @@ func _go() -> void:
 func _shot(name: String) -> void:
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(ProjectSettings.globalize_path("res://docs/" + name))
-	print("shot ", name, " at ", Time.get_ticks_msec())
+	print("shot ", name, " cam ", snappedf(rig.dist, 0.01),
+		" duel ", snappedf(rig._duel_time, 0.01))

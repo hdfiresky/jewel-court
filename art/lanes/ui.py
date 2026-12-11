@@ -127,6 +127,22 @@ def play(a) -> None:
     a["hi"].poly([(12, 10), (21, 16), (12, 22)], G5)
 
 
+def camera(a) -> None:
+    b = a["ink"]
+    b.rrect(3, 10, 26, 16, 3, G3)
+    b.rrect(4, 11, 24, 14, 2, INK)
+    b.rect(11, 6, 10, 5, G3)
+    b.rect(12, 7, 8, 3, INK)
+    for k in range(28):
+        ang = k / 28 * math.tau
+        x = 16 + math.cos(ang) * 6
+        y = 17 + math.sin(ang) * 6
+        b.pixel(round(x), round(y), G3)
+    b.circle(16, 17, 3, G4)
+    a["hi"].pixel(14, 15, G5)
+    a["hi"].line(5, 11, 25, 11, G5)
+
+
 def close(a) -> None:
     for k in range(8):
         a["ink"].pixel(12 + k, 12 + k, G3)
@@ -162,6 +178,7 @@ def build_all(root) -> None:
     icon("icon_home", home)
     icon("icon_restart", restart)
     icon("icon_play", play)
+    icon("icon_cam", camera)
     icon("icon_close", close)
     icon("icon_star", star)
     icon("icon_dice", dice)

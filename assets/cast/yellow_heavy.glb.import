@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bvt5gtbu81rje"
-path="res://.godot/imported/pawn.glb-65166b463e5de0e20d5d5065fe526f37.scn"
+uid="uid://bs76k2s7wn2iy"
+path="res://.godot/imported/yellow_heavy.glb-a6c4ef11cb53afce223e33850ccba740.scn"
 
 [deps]
 
-source_file="res://assets/models/pawn.glb"
-dest_files=["res://.godot/imported/pawn.glb-65166b463e5de0e20d5d5065fe526f37.scn"]
+source_file="res://assets/cast/yellow_heavy.glb"
+dest_files=["res://.godot/imported/yellow_heavy.glb-a6c4ef11cb53afce223e33850ccba740.scn"]
 
 [params]
 
@@ -41,5 +41,5 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={}
 gltf/naming_version=2
-gltf/embedded_image_handling=1
+gltf/embedded_image_handling=2
 gltf/texture_map_mode=1
