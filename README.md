@@ -72,6 +72,13 @@ screen, and pinching zooms in on the court for a closer look.
   need the **exact** roll to reach the heartstone.
 * The first house to bring all four fighters to the heartstone wins.
 
+The die is not a plain d6. It keeps a short memory per house: a house with every
+fighter still in its yard - where only a six helps - sees the six surface sooner the
+longer that wait runs, and a run of dead rolls moves a little weight to the high half.
+The lean is capped, it clears the moment it pays off, and every house gets the same
+treatment, so it smooths runs of bad luck instead of handing anyone an edge. Every
+face stays possible on every roll, and the engine still replays exactly from a seed.
+
 The board is a classic 15x15 cross: a 52-cell circuit with four diagonal corner cuts and
 gold stars on the safe cells. A fighter that reaches the heartstone lifts off the track
 and joins the arc of house sigils hovering around it.
@@ -111,6 +118,7 @@ main.tscn                  single Node3D root, everything else is built in code
 scripts/app.gd             match flow, turn state machine, environment, input
 scripts/core/layout.gd     board geometry: cells, circuit, yards, home lanes
 scripts/core/rules.gd      pure rules engine (no nodes, fully testable)
+scripts/core/dice.gd       the balanced die: a d6 with a short memory per house
 scripts/core/ai.gd         move scoring and selection
 scripts/game/board_view.gd board, tray, heartstone, fighters, picking, move and duel
 scripts/game/token_view.gd one fighter: model cache, tint, walk/run, attack, death

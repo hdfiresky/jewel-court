@@ -18,6 +18,7 @@ var help: HelpOverlay
 var rules := LudoRules.new()
 var ai := LudoAi.new(2026)
 var rng := RandomNumberGenerator.new()
+var dice := Dice.new()
 var humans := 1
 var state := STATE_MENU
 var busy := false
@@ -274,6 +275,14 @@ func is_human(p: int) -> bool:
 	return p < humans
 
 
+## True when every fighter of a house is still in its yard: only a six helps then.
+func _yard_bound(p: int) -> bool:
+	for t in 4:
+		if rules.token_progress(p, t) >= 0:
+			return false
+	return true
+
+
 func _start_match(p_humans: int) -> void:
 	match_id += 1
 	humans = p_humans
@@ -282,6 +291,7 @@ func _start_match(p_humans: int) -> void:
 	help.close()
 	menu.close()
 	rules.reset()
+	dice.reset()
 	sixes = 0
 	last_roll = 0
 	busy = false
@@ -339,7 +349,7 @@ func _do_roll() -> void:
 	hud.set_roll_label("C A S T I N G")
 	hud.set_status("the dice are cast")
 	camera_rig.focus_tray(board.tray_pos)
-	var roll := rng.randi_range(1, 6)
+	var roll := dice.roll(rng, rules.current, _yard_bound(rules.current))
 	last_roll = roll
 	rules.rolls += 1
 	await board.die.roll(roll)

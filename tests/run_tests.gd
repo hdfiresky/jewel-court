@@ -22,6 +22,7 @@ func _init() -> void:
 	test_goal_and_win()
 	test_clone()
 	test_ai_games()
+	test_dice()
 	print("rules: %d passed, %d failed" % [passed, failed])
 	quit(1 if failed else 0)
 
@@ -248,3 +249,60 @@ func test_ai_games() -> void:
 				var v := rules.token_progress(p, t)
 				check(v >= -1 and v <= 56, "token progress in range", str(v))
 	print("  sim wins by house: ", wins, "  longest game: ", max_rolls, " rolls")
+
+func test_dice() -> void:
+	var fresh := Dice.new()
+	var w := fresh.weights(0, false)
+	var sum := 0.0
+	for x in w:
+		sum += x
+	check(absf(sum - 1.0) < 0.0001, "fair die weights sum to one", str(sum))
+
+	var stuck := Dice.new()
+	check(absf(stuck.weights(0, true)[5] - 1.0 / 6.0) < 0.0001,
+		"a yard-bound house is fair on its first roll")
+	for i in 4:
+		stuck._note(0, 3)
+	var w4 := stuck.weights(0, true)
+	check(w4[5] > 0.4, "the six rises after four misses in the yard", str(w4[5]))
+	var sum4 := 0.0
+	for x in w4:
+		sum4 += x
+	check(absf(sum4 - 1.0) < 0.0001, "stuck weights still sum to one", str(sum4))
+	check(w4[5] < 0.6, "the six stays a chance, not a promise", str(w4[5]))
+
+	var worn := Dice.new()
+	for i in 40:
+		worn._note(0, 1)
+	var wd := worn.weights(0, false)
+	check(wd[0] > 0.05, "low faces keep a real chance", str(wd[0]))
+	check(wd[5] < 1.0 / 6.0 + Dice.MAX_LIFT + 0.0001, "high faces stay near fair", str(wd[5]))
+
+	var a := Dice.new()
+	var b := Dice.new()
+	var ra := RandomNumberGenerator.new()
+	var rb := RandomNumberGenerator.new()
+	ra.seed = 12345
+	rb.seed = 12345
+	var same := true
+	for i in 200:
+		if a.roll(ra, 0, i % 7 == 0) != b.roll(rb, 0, i % 7 == 0):
+			same = false
+			break
+	check(same, "the balanced die replays from a seed")
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 99
+	var trials := 400
+	var total := 0
+	for trial in trials:
+		var trial_dice := Dice.new()
+		var guard := 0
+		while guard < 60:
+			guard += 1
+			if trial_dice.roll(rng, 0, true) == 6:
+				break
+		total += guard
+	var mean := float(total) / trials
+	print("  yard-bound mean rolls to a six: ", snappedf(mean, 0.01))
+	check(mean < 4.5, "a yard-bound house escapes in under 4.5 rolls", str(mean))
