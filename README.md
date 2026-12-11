@@ -148,6 +148,22 @@ godot --headless --path . --import
 `tools/skyrim/NOTES.md` lists the meshes, textures and clip choices, the fixes that
 made the gear follow the hands, and the rebuild flags.
 
+## Exporting
+
+```bash
+godot --headless --path . --export-release "Windows Desktop" build/JewelCourt.exe
+godot --headless --path . --export-release "Android" build/jewel-court-arm64.apk
+```
+
+The Windows preset embeds the PCK into one exe. The Android preset builds
+arm64-v8a only and signs with the standard debug keystore, so the result is meant for
+sideloading rather than the Play Store.
+
+Godot does not expand `%APPDATA%` or `~` in an export preset, so the keystore is
+referenced project-relative as `keystore/debug.keystore`. That folder is gitignored:
+before exporting, copy your SDK debug keystore there (`%APPDATA%\Godot\keystores\` or
+`~/.android/debug.keystore`).
+
 ## Tests
 
 ```bash

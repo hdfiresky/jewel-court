@@ -8,6 +8,11 @@ tools/out/
 __pycache__/
 *.pyc
 
+# signing keys stay on the machine; the Android preset points at keystore/debug.keystore
+keystore/
+*.jks
+*.keystore
+
 # Skyrim source assets stay on the player's machine; the pipeline pulls them from the
 # game's Data folder on demand (see tools/skyrim/NOTES.md)
 tools/skyrim/assets/
