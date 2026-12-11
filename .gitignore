@@ -3,6 +3,11 @@
 build/
 *.tmp
 
+# the trailer studio writes reels, stills and the synthesised score here
+# (the finished mp4 lives in build/, also ignored)
+trailer/out/
+trailer/__pycache__/
+
 # generated asset-pipeline scratch output
 tools/out/
 __pycache__/

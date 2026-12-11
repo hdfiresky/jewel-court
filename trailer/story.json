@@ -1,0 +1,50 @@
+{
+  "title": "Jewel Court",
+  "fps": 24,
+  "total": 90.0,
+  "shots": [
+    {"id": "cold_open", "dur": 4.0, "caption": "", "cues": [
+      [0.4, "heartbeat", 0.9], [2.0, "heartbeat", 0.7], [3.2, "heartbeat", 0.5],
+      [3.5, "sparkle", 0.4]]},
+    {"id": "reveal", "dur": 9.5, "caption": "F O U R   H O U S E S", "sub": "one court", "cues": [
+      [0.0, "riser", 0.7], [0.1, "whoosh_low", 0.9], [2.4, "taiko", 1.0],
+      [3.6, "taiko", 0.9], [4.6, "taiko", 0.8], [5.0, "braam_soft", 0.7],
+      [6.6, "chime", 0.5]]},
+    {"id": "cast_sword", "dur": 2.6, "caption": "S W O R D", "cues": [
+      [0.0, "whoosh_high", 0.8], [1.1, "sword_draw", 0.9], [1.5, "sword_swing", 0.8]]},
+    {"id": "cast_bow", "dur": 2.6, "caption": "B O W", "cues": [
+      [0.0, "whoosh_high", 0.8], [0.9, "bow_draw", 0.7], [1.5, "bow_release", 0.9]]},
+    {"id": "cast_mage", "dur": 2.6, "caption": "S P E L L", "cues": [
+      [0.0, "whoosh_high", 0.8], [0.9, "cast_fire", 0.9], [1.6, "impact_small", 0.6]]},
+    {"id": "cast_shield", "dur": 2.6, "caption": "S H I E L D", "cues": [
+      [0.0, "whoosh_high", 0.8], [1.0, "shield_raise", 0.8], [1.5, "clash", 0.9]]},
+    {"id": "die", "dur": 5.1, "caption": "O N E   R O L L", "cues": [
+      [0.2, "dice_roll", 1.0], [2.3, "dice_land", 1.0], [2.4, "heartbeat", 0.8],
+      [3.6, "riser", 0.5]]},
+    {"id": "run", "dur": 7.0, "caption": "E V E R Y   S Q U A R E", "sub": "is a gamble", "cues": [
+      [0.0, "footsteps", 0.7], [0.2, "whoosh_mid", 0.7], [4.2, "taiko", 0.9],
+      [5.6, "taiko", 0.9], [6.2, "riser", 0.6]]},
+    {"id": "kill", "dur": 8.4, "caption": "T A K E   T H E   C O U R T", "cues": [
+      [0.4, "cast_shock", 0.9], [1.1, "magic_fly", 0.7], [1.5, "impact", 1.0],
+      [1.55, "braam", 1.0], [2.1, "body_fall", 0.8], [5.2, "taiko", 0.7]]},
+    {"id": "fire", "dur": 3.2, "cues": [
+      [0.15, "cast_fire", 0.9], [0.85, "impact", 0.8], [1.0, "body_fall", 0.7]]},
+    {"id": "frost", "dur": 3.2, "cues": [
+      [0.15, "cast_frost", 0.9], [0.85, "impact", 0.8], [1.0, "body_fall", 0.7]]},
+    {"id": "venom", "dur": 3.2, "cues": [
+      [0.15, "cast_venom", 0.9], [0.85, "impact", 0.8], [1.0, "body_fall", 0.7]]},
+    {"id": "sword", "dur": 3.2, "cues": [
+      [0.35, "sword_swing", 1.0], [0.45, "clash", 1.0], [0.9, "body_fall", 0.9]]},
+    {"id": "heart", "dur": 3.2, "caption": "C L A I M   T H E   H E A R T S T O N E", "cues": [
+      [0.2, "heart_pulse", 1.0], [0.5, "chime", 0.8], [1.2, "braam_soft", 0.7]]},
+    {"id": "race", "dur": 9.0, "caption": "O N E   F I G H T E R", "sub": "one roll", "cues": [
+      [0.0, "riser", 0.8], [2.2, "dice_roll", 0.8], [3.4, "dice_land", 0.9],
+      [3.6, "footsteps", 0.8], [7.0, "heart_pulse", 1.0], [7.6, "riser", 0.6]]},
+    {"id": "win", "dur": 8.6, "cues": [
+      [0.0, "chime", 0.9], [0.2, "confetti", 0.8], [0.6, "cheer", 0.7],
+      [1.2, "braam", 0.9], [3.5, "heart_pulse", 0.8]]},
+    {"id": "title", "dur": 12.0, "cues": [
+      [0.4, "final_hit", 1.0], [1.2, "sparkle", 0.6], [4.0, "pad_swell", 0.5],
+      [9.6, "final_hit", 0.5]]}
+  ]
+}
