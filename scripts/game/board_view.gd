@@ -411,6 +411,35 @@ func hide_destination() -> void:
 		_marker.visible = false
 
 
+## World box of the court the camera frames: the board itself.
+func bounds() -> AABB:
+	return _mesh_bounds(["Board"])
+
+
+## Board plus die tray: the camera keeps this inside the frame sideways.
+func court_bounds() -> AABB:
+	return _mesh_bounds(["Board", "Tray"])
+
+
+func _mesh_bounds(names: Array) -> AABB:
+	var box := AABB()
+	var found := false
+	for node_name in names:
+		var root := get_node_or_null(node_name)
+		if root == null:
+			continue
+		for node in root.find_children("*", "MeshInstance3D", true, false):
+			var mesh_node := node as MeshInstance3D
+			if mesh_node.mesh == null:
+				continue
+			var piece: AABB = mesh_node.global_transform * mesh_node.get_aabb()
+			box = piece if not found else box.merge(piece)
+			found = true
+	if not found:
+		return AABB(Vector3(-4, -0.5, -4), Vector3(8, 1, 8))
+	return box
+
+
 func play_move(event: Dictionary, rules: LudoRules) -> void:
 	var p: int = event["player"]
 	var t: int = event["token"]

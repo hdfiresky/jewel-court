@@ -27,6 +27,8 @@ var match_id := 0
 var _pause_open := false
 var _mouse_press := Vector2(-999, -999)
 var _dragging := false
+var _touches := {}
+var _pinch := 0.0
 var cinematic := false
 var _duel_until_ms := 0
 
@@ -44,6 +46,12 @@ func _ready() -> void:
 	camera_rig = CameraRig.new()
 	camera_rig.name = "CameraRig"
 	add_child(camera_rig)
+	camera_rig.set_content(board.bounds(), board.court_bounds())
+	# a phone screen is small: start with the follow camera on so a move is actually
+	# watchable. One tap on the camera button turns it off.
+	if OS.has_feature("mobile"):
+		cinematic = true
+		camera_rig.cinematic = true
 	camera_rig.frame_menu()
 	board.captured.connect(_on_capture)
 	board.dice_impact.connect(_on_dice_impact)
@@ -57,6 +65,7 @@ func _ready() -> void:
 	board.set_active_house(-1)
 	menu.set_muted(Sound.is_muted())
 	hud.set_muted(Sound.is_muted())
+	hud.set_cinematic(cinematic)
 	menu.open()
 	state = STATE_MENU
 
@@ -585,6 +594,32 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.keycode == KEY_C:
 			_toggle_cinematic()
 			get_viewport().set_input_as_handled()
+	elif event is InputEventScreenTouch:
+		if state == STATE_MENU or _pause_open:
+			return
+		if event.pressed:
+			_touches[event.index] = event.position
+		else:
+			_touches.erase(event.index)
+		if _touches.size() >= 2:
+			# two fingers are a pinch, never a tap: drop the pending click and orbit
+			_pinch = _spread()
+			_mouse_press = Vector2(-999, -999)
+			_dragging = true
+			get_viewport().set_input_as_handled()
+		elif _touches.is_empty():
+			_pinch = 0.0
+	elif event is InputEventScreenDrag:
+		if state == STATE_MENU or _pause_open:
+			return
+		if _touches.has(event.index):
+			_touches[event.index] = event.position
+		if _touches.size() >= 2:
+			var spread := _spread()
+			if _pinch > 1.0 and spread > 1.0:
+				camera_rig.zoom(clampf(_pinch / spread, 0.9, 1.1))
+			_pinch = spread
+			get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			if event.pressed:
@@ -596,10 +631,12 @@ func _unhandled_input(event: InputEvent) -> void:
 				if travel < 7.0 and not _dragging and state == STATE_SELECTING:
 					_click(event.position)
 		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			camera_rig.zoom(-0.9)
+			camera_rig.zoom(0.93)
 		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			camera_rig.zoom(0.9)
+			camera_rig.zoom(1.07)
 	elif event is InputEventMouseMotion:
+		if _touches.size() >= 2:
+			return
 		if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and _mouse_press.x > -900.0:
 			if event.position.distance_to(_mouse_press) > 6.0:
 				_dragging = true
@@ -623,6 +660,16 @@ func _click(pos: Vector2) -> void:
 		_execute(token.token)
 	else:
 		Sound.play("invalid", 1.0, -18.0)
+
+
+## Widest gap between the fingers currently down, in screen pixels.
+func _spread() -> float:
+	var points := _touches.values()
+	var widest := 0.0
+	for i in points.size():
+		for j in range(i + 1, points.size()):
+			widest = maxf(widest, (points[i] as Vector2).distance_to(points[j]))
+	return widest
 
 
 func _delay(sec: float) -> void:

@@ -49,9 +49,13 @@ Choose 1-4 human players; the remaining houses are played by the AI. Press
 | `Roll` button / `Space` | cast the die |
 | Left click a fighter | run that fighter (when more than one is legal) |
 | Left drag | orbit the camera |
-| Mouse wheel | zoom |
+| Mouse wheel / two-finger pinch | zoom the board (kept between turns) |
 | Camera button / `C` | cinematic camera: follows the runner, pushes in on kills |
 | `Esc` | pause, or close the current panel |
+
+On a phone the cinematic camera starts on, so every move is followed close up; the
+camera button turns it off. The resting shot frames the board to the shape of the
+screen, and pinching zooms in on the court for a closer look.
 | Speaker button | mute / unmute (remembered between sessions) |
 | `?` button | rules and controls |
 
@@ -183,6 +187,8 @@ godot --path . --script res://tests/shot_close.gd   # the altar, close up
 godot --path . --script res://tests/shot_ui.gd      # help and pause panels
 godot --path . --script res://tests/shot_motion.gd  # frames mid-move
 godot --path . --script res://tests/shot_walk.gd    # the cinematic follow shot
+godot --path . --resolution 1568x720 --script res://tests/shot_layout.gd  # the resting shot, phone shaped
+godot --path . --resolution 1568x720 --script res://tests/probe_pinch.gd   # two fingers zoom, never orbit
 godot --path . --script res://tests/auto_play.gd    # a whole AI match at 40x speed
 godot --path . --script res://tests/probe_pick.gd   # screen-space picking
 godot --path . --script res://tests/probe_cast.gd   # a character's clips and skeleton
