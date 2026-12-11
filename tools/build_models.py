@@ -6,11 +6,16 @@ Writes assets/models/{board,crown,pawn,die,tray}.glb and preview PNGs.
 """
 
 import math
+import os
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "tools" / "forge"))
+# Forge V7 lives in the shared toolkit folder, not in this repository.
+FORGE = Path(os.environ.get("FORGE_HOME", r"C:\Programming\GoDot\tools\forge"))
+if not (FORGE / "forge" / "__init__.py").exists():
+    raise SystemExit(f"Forge V7 not found at {FORGE} - set FORGE_HOME to its folder")
+sys.path.insert(0, str(FORGE))
 
 import bpy
 from forge import geom, io3d, paint, view
