@@ -1,6 +1,28 @@
+param([string]$Blender = "")
 $ErrorActionPreference = "Stop"
-$blender = "C:\Users\hdhyd\AppData\Local\Programs\Blender\blender-5.3.0-windows-x64\blender.exe"
-$root = "C:\Users\hdhyd\opencode\ludo"
+# the repo root is two levels up from this script (tools/skyrim)
+$root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+
+# blender is not always on PATH: take the first hit from a few usual homes
+$blender = $Blender
+if (-not $blender) {
+    $blender = (Get-Command blender -ErrorAction SilentlyContinue).Source
+}
+if (-not $blender) {
+    $candidates = @()
+    foreach ($dir in @("$env:LOCALAPPDATA\Programs\Blender", "$env:ProgramFiles\Blender Foundation")) {
+        if (Test-Path $dir) {
+            $candidates += Get-ChildItem $dir -Directory | Sort-Object Name -Descending |
+                ForEach-Object { Join-Path $_.FullName "blender.exe" }
+        }
+    }
+    $blender = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+}
+if (-not $blender) {
+    throw "blender.exe not found; put it on PATH or run with -Blender <path>"
+}
+Write-Output "blender: $blender"
+Write-Output "root:    $root"
 $specs = Get-ChildItem "$root\tools\skyrim\cast\*.json" | Sort-Object Name
 New-Item -ItemType Directory -Force "$root\tools\skyrim\logs" | Out-Null
 $queue = [System.Collections.Generic.Queue[object]]::new()
