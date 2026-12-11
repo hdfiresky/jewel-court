@@ -39,6 +39,7 @@ var _duel_until_ms := 0
 
 func _ready() -> void:
 	rng.randomize()
+	_apply_device_budget()
 	_build_environment()
 	_build_table()
 	board = BoardView.new()
@@ -115,6 +116,28 @@ func _build_ui() -> void:
 	help.closed.connect(_on_help_closed)
 
 
+## The phone budget.
+##
+## A board is a slow scene, but the renderer redraws it as fast as the panel asks:
+## on a 144 Hz phone that is 144 full frames a second for a board that barely moves,
+## which is where the heat and the battery go. Everything here is a rendering choice,
+## nothing changes how the game plays.
+func _apply_device_budget() -> void:
+	if not _mobile_budget():
+		return
+	# 60 is the rate the eye reads as smooth for this game, and it leaves the GPU
+	# idle between frames instead of pinning it against the refresh rate. The 3D
+	# resolution is deliberately untouched: the picture is identical, only the
+	# number of times it is drawn per second changes.
+	Engine.max_fps = 60
+
+
+func _mobile_budget() -> bool:
+	# --device-budget applies the phone budget on a desktop build, so the change can
+	# be measured without an export round trip.
+	return OS.has_feature("mobile") or OS.get_cmdline_user_args().has("--device-budget")
+
+
 func _build_environment() -> void:
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
@@ -126,6 +149,9 @@ func _build_environment() -> void:
 	sky_material.ground_bottom_color = Color("#020405")
 	var sky := Sky.new()
 	sky.sky_material = sky_material
+	# A smooth gradient sky does not need a 256px radiance cubemap on a phone.
+	if _mobile_budget():
+		sky.radiance_size = Sky.RADIANCE_SIZE_128
 	e.sky = sky
 	e.background_mode = Environment.BG_SKY
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
@@ -139,7 +165,8 @@ func _build_environment() -> void:
 	e.glow_bloom = 0.04
 	e.glow_hdr_threshold = 1.35
 	e.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
-	e.ssao_enabled = true
+	# SSAO is Forward+ only: enabling it on the mobile renderer just logs an error.
+	e.ssao_enabled = not _mobile_budget()
 	e.ssao_radius = 0.8
 	e.ssao_intensity = 2.2
 	e.ssao_power = 2.0
@@ -162,7 +189,15 @@ func _build_environment() -> void:
 	key.light_energy = 1.05
 	key.shadow_enabled = true
 	key.shadow_blur = 2.0
-	key.directional_shadow_max_distance = 34.0
+	# The board is seven units across: a 34 unit shadow range spends most of its
+	# resolution on empty room. Pull the range in and the same shadow map is sharper.
+	key.directional_shadow_max_distance = 20.0 if _mobile_budget() else 34.0
+	if _mobile_budget():
+		# Four cascades means the whole board is shadowed four times a frame. Over a
+		# twenty unit range one split is both cheaper and sharper than four over 34.
+		key.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+		RenderingServer.directional_soft_shadow_filter_set_quality(
+			RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
 	key.shadow_bias = 0.04
 	add_child(key)
 

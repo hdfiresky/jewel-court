@@ -253,7 +253,13 @@ func _process(delta: float) -> void:
 		_heart_light.light_energy = 0.6 + sin(_time * 1.7) * 0.08 + _heart_boost * 2.6
 	for p in 4:
 		var target := (0.95 + sin(_time * 2.2) * 0.12) if p == _active_light else 0.0
-		_base_lights[p].light_energy = lerpf(_base_lights[p].light_energy, target, delta * 3.0)
+		var light := _base_lights[p]
+		light.light_energy = lerpf(light.light_energy, target, delta * 3.0)
+		# A faded-down omni still sits in the light list and is still evaluated for
+		# every pixel it reaches. Park it until its house is up again.
+		var lit := light.light_energy > 0.02
+		if light.visible != lit:
+			light.visible = lit
 	if _marker.visible:
 		_marker.rotation.y += delta * 1.4
 		_marker_gem.position.y = 0.30 + sin(_time * 2.6) * 0.03

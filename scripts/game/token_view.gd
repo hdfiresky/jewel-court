@@ -440,22 +440,32 @@ func _refresh_ring() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	# Sixteen fighters write a transform and a ring colour every frame. The setters
+	# mark the scene dirty even when the value has settled, so only write a change
+	# that can be seen: below these thresholds it cannot.
 	_scale_current = lerpf(_scale_current, _scale_target, minf(1.0, delta * 9.0))
-	scale = Vector3.ONE * _scale_current
+	if absf(scale.x - _scale_current) > 0.0006:
+		scale = Vector3.ONE * _scale_current
 	_glow = lerpf(_glow, _glow_target, minf(1.0, delta * 6.0))
 	if _ring:
+		var ring_scale := 1.0
+		var ring_colour := Color(house["color"], 0.0)
 		if selectable:
 			_ring.rotation.y += delta * 1.2
-			_ring.scale = Vector3.ONE * (1.0 + sin(_time * 3.0 + _phase) * 0.06)
-			_ring_mat.albedo_color = Color(1.0, 0.97, 0.86, 0.95)
+			ring_scale = 1.0 + sin(_time * 3.0 + _phase) * 0.06
+			ring_colour = Color(1.0, 0.97, 0.86, 0.95)
 		elif hovered:
-			_ring.scale = Vector3.ONE * 1.04
-			_ring_mat.albedo_color = Color(1, 0.95, 0.82, 0.85)
+			ring_scale = 1.04
+			ring_colour = Color(1, 0.95, 0.82, 0.85)
 		else:
-			_ring.scale = Vector3.ONE
-			_ring_mat.albedo_color = Color(house["color"], 0.16 + 0.1 * sin(_time * 1.6 + _phase))
+			ring_colour = Color(house["color"], 0.16 + 0.1 * sin(_time * 1.6 + _phase))
+		if absf(_ring.scale.x - ring_scale) > 0.002:
+			_ring.scale = Vector3.ONE * ring_scale
+		if not _ring_mat.albedo_color.is_equal_approx(ring_colour):
+			_ring_mat.albedo_color = ring_colour
 	_facing = lerp_angle(_facing, _wanted_facing, minf(1.0, delta * 10.0))
-	_pivot.rotation.y = _facing
+	if absf(angle_difference(_pivot.rotation.y, _facing)) > 0.0006:
+		_pivot.rotation.y = _facing
 	if _lift_t >= 0.0 and _prop:
 		# the weapon rises with the hand, tracking it frame by frame
 		_lift_t += delta
