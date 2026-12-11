@@ -162,6 +162,21 @@ func has_weapon() -> bool:
 	return _prop_scene != null and _weapon_bone >= 0
 
 
+## Archer and mage fight at range: their attack clips are a bow release and a spell
+## release, so a victim more than one cell away is shot, not struck at arm's length.
+func is_ranged() -> bool:
+	return token == 1 or token == 2
+
+
+## What leaves the hand: an arrow for the archer; for the mage the school its house
+## favours - the Emerald court's venom, the Ruby mage's fire, the Thalmor's lightning
+## and the Stormcloak mage's frost.
+func shot_kind() -> String:
+	if token == 1:
+		return "arrow"
+	return ["poison", "fire", "shock", "frost"][player]
+
+
 ## Weapon in hand, nothing on the ground: a fighter on the board.
 func arm() -> void:
 	_armed = true

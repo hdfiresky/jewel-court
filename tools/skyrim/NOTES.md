@@ -124,3 +124,32 @@ Fixes found while shipping the first sixteen:
 * `Godot` scene-side: the cast keeps its own palette (vanilla armour is dark), gets a
   camera-following fill light on layer 2, and a house-colour albedo tint per gear
   material so the four sides stay readable at board distance.
+
+## Spell effects
+
+The game's projectiles are `.nif` files under `meshes/magic/` (`fireboltprojectile`,
+`lightningbolt01..04`, `iceprojectile01/02`, `poisonsprayprojectile01`) with their
+impacts beside them. They rely on `BSEffectShaderProperty` and animated UVs, which do
+not survive the trip to Godot, so the project takes the *textures* instead and drives
+them itself:
+
+```
+python tools/skyrim/build_fx.py   # -> assets/fx/*.png
+```
+
+| file | source | used for |
+| --- | --- | --- |
+| `fire_wave.png` | `effects/FireWave01` | fire bolt and fire impact, V-scrolled upward |
+| `shock_bolt.png` | `effects/ShockBoltTile01` | lightning strip laid along flight, V-scrolled |
+| `ice_shards.png` | `effects/IceShards01` | 4x4 shard sheet, orbiting and thrown on impact |
+| `wisps.png` | `effects/MagicIceWisps` | 2x2 mist sheet, tinted green for venom |
+| `drops.png` | `effects/FluidDrops02` | 2x2 drop sheet, shed and splashed by venom |
+| `flash.png` | `effects/GlowSlightFlash` | impact flash |
+| `glow_spot.png` | `effects/FXGlowSpotLinearAlpha` | hot core and venom pool |
+
+The textures are imported lossless with `detect_3d/compress_to=0`: VRAM compression
+on an alpha-glow sheet bands badly at the sizes these quads use. `fx.gd` builds an
+additive `StandardMaterial3D` per quad (billboard for the flame and mist, fixed for
+the lightning strip and the ground pool), animates `uv1_offset` to scroll the sheet,
+and tints the result per house. A small `OmniLight3D` plus a few soft-dot particles
+finish each bolt; the `.nif` shader path is not used.

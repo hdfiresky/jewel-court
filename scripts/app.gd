@@ -47,6 +47,7 @@ func _ready() -> void:
 	fx = Fx.new()
 	fx.name = "Fx"
 	add_child(fx)
+	board.fx = fx
 	camera_rig = CameraRig.new()
 	camera_rig.name = "CameraRig"
 	add_child(camera_rig)
@@ -510,9 +511,9 @@ func _on_move_finished() -> void:
 		camera_rig.stop_follow()
 
 
-func _on_duel(at: Vector3) -> void:
-	_duel_until_ms = Time.get_ticks_msec() + 2400
-	camera_rig.duel(at)
+func _on_duel(at: Vector3, span := 0.0) -> void:
+	_duel_until_ms = Time.get_ticks_msec() + int(2400 + span * 350)
+	camera_rig.duel(at, span)
 
 
 func _toggle_cinematic() -> void:

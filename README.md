@@ -104,6 +104,15 @@ A capture is a duel: the attacker plays its class attack, the victim plays a dea
 animation and falls, the camera pushes in, the body fades out and the fighter reforms
 in its yard. The board itself never changes - same rules, same circuit, same AI.
 
+Archers and mages fight at range. When the victim is more than one square away they
+shoot first: the attacker holds its ground, looses an arrow or a spell across the
+court, and every rival on the landing square falls where it stood before the attacker
+walks up. The arrow is the game's steel arrow; the spells are the schools the houses
+favour - the Emerald court binds with venom, the Ruby mage burns, the Thalmor call
+lightning and the Stormcloak mage casts frost. Each is drawn from the game's own
+effect textures (`tools/skyrim/build_fx.py`): a rising flame sheet, a writhing bolt
+strip, ice shards, and green mist with falling drops.
+
 ![A fighter's weapon waits at its feet](docs/yard_weapon.png)
 ![Stooping to take it](docs/yard_pickup.png)
 
@@ -115,7 +124,7 @@ textures.
 ## Sound
 
 One court theme plays throughout, synthesised for this project and looping under the
-pooled one-shot effects; no game audio is shipped. See 	ools/gen_audio.py.
+pooled one-shot effects; no game audio is shipped. See `tools/gen_audio.py`.
 
 ## How the AI plays
 
@@ -137,11 +146,12 @@ scripts/game/board_view.gd board, tray, heartstone, fighters, picking, move and 
 scripts/game/token_view.gd one fighter: model cache, tint, walk/run, attack, death, weapon
 scripts/game/dice_view.gd  die physics-ish tumble and face alignment
 scripts/game/camera_rig.gd orbit, zoom, follow, duel push-in, cinematic framing
-scripts/game/fx.gd         particles: dust, capture burst, goal, confetti
+scripts/game/fx.gd         particles, and the arrows and spells of a ranged kill
 scripts/ui/*               HUD, menu, help, and the small hand-drawn controls
 scripts/audio/sound.gd     music loop and pooled one-shots (autoload "Sound")
 assets/cast/               sixteen character GLBs (see credits)
 assets/props/              the twelve hand weapons as loose props
+assets/fx/                 spell textures lifted from the Skyrim archives
 assets/audio/              court theme and one-shot effects
 art/                       artkit pixel-art lane for the board and icons
 tools/                     Blender model build, the audio synthesiser and the
@@ -157,6 +167,7 @@ python art/build.py board     # board mosaic -> assets/textures/*.png (2048px)
 python art/build.py ui        # 12 UI icons -> assets/ui/*.png
 blender -b --python-exit-code 1 -P tools/build_models.py
 python tools/gen_audio.py     # court theme + 11 effects -> assets/audio/
+python tools/skyrim/build_fx.py  # spell textures -> assets/fx/ (needs Skyrim)
 ```
 
 The board mosaic is injected into `board.glb` as an embedded texture, so run the art
@@ -221,6 +232,8 @@ godot --path . --resolution 1568x720 --script res://tests/probe_yard_weapon.gd  
 godot --path . --script res://tests/play_crowd.gd --resolution 1600x900 -- safe   # crowded star, real clicks
 godot --path . --script res://tests/play_crowd.gd --resolution 1600x900 -- attack # crowded open cell, real clicks
 godot --path . --script res://tests/shot_capture.gd # eight frames of a capture, for the sheet
+godot --path . --script res://tests/probe_ranged.gd -- 2 0  # a ranged kill: class 1 or 2, house 0-3
+godot --path . --script res://tests/probe_spells.gd        # every projectile on a dark stage
 godot --path . --script res://tests/shot_dice.gd    # frames across one die roll, for the sheet
 ```
 

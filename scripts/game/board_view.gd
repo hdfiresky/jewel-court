@@ -6,7 +6,7 @@ signal heart_pulsed(player: int)
 signal dice_impact(at: Vector3, strength: float)
 signal move_started(token: TokenView)
 signal move_finished()
-signal duel_started(at: Vector3)
+signal duel_started(at: Vector3, span: float)
 
 const TRAY_XZ := Vector2(5.45, 3.45)
 const TABLE_Y := -0.4525
@@ -14,6 +14,8 @@ const TABLE_Y := -0.4525
 var tokens: Array = []
 var die: DiceView
 var heart: Node3D
+## Shared effects rig, owned by the app so captures and goals sparkle from one place.
+var fx: Fx
 var tray_pos := Vector3(TRAY_XZ.x, TABLE_Y, TRAY_XZ.y)
 var _heart_mat: StandardMaterial3D
 var _heart_light: OmniLight3D
@@ -449,18 +451,24 @@ func play_move(event: Dictionary, rules: LudoRules) -> void:
 	var t: int = event["token"]
 	var token: TokenView = tokens[p][t]
 	var steps: Array = event["steps"]
+	var hits: Array = event["captured"]
+	var from: int = event["from"]
 	var count := maxi(steps.size(), 1)
 	var step_time := clampf(1.9 / count, 0.10, 0.26)
 	var running := count > 2
 	move_started.emit(token)
+
+	# Archer and mage strike across the court: with the victim more than one cell away
+	# they shoot from where they stand, wait for the fall, and then walk over the cell.
+	# A capture on the very next cell is still at arm's length and keeps the old beat.
+	var destination := _step_world(p, t, int(steps[steps.size() - 1]))
+	var ranged := token.is_ranged() and from >= 0 and steps.size() > 1 and not hits.is_empty()
+	if ranged:
+		await _shoot(token, hits, destination)
+
 	for i in steps.size():
 		var progress: int = steps[i]
-		var target: Vector3
-		if progress >= LudoRules.GOAL:
-			target = LudoLayout.goal_slot(p, t)
-		else:
-			var cell := LudoLayout.progress_cell(p, progress)
-			target = LudoLayout.cell_world(cell)
+		var target := _step_world(p, t, progress)
 		var is_first := i == 0
 		var yard_entry: bool = is_first and bool(event["yard"])
 		if yard_entry:
@@ -475,26 +483,75 @@ func play_move(event: Dictionary, rules: LudoRules) -> void:
 			token.celebrate()
 			_pulse_heart()
 			heart_pulsed.emit(p)
-	if not event["captured"].is_empty():
-		var at := token.position
-		var hits: Array = event["captured"]
-		duel_started.emit(at)
-		token.attack()
-		for i in hits.size():
-			var hit: Dictionary = hits[i]
-			var victim: TokenView = tokens[hit["player"]][hit["token"]]
-			# a pile of victims is one event, not twelve stacked fireworks
-			if i < 3:
-				captured.emit(at, hit["player"])
-			victim.die()
-		await get_tree().create_timer(1.3).timeout
-		for hit in hits:
-			var victim: TokenView = tokens[hit["player"]][hit["token"]]
-			var home := LudoLayout.base_slot(hit["player"], hit["token"])
-			victim.vanish_home(home)
-		await get_tree().create_timer(0.8).timeout
+	if not ranged and not hits.is_empty():
+		await _clash(token, hits)
 	await settle(rules)
 	move_finished.emit()
+
+
+## Where a step ends: a track cell, or the fighter's own slot on the heartstone.
+func _step_world(p: int, t: int, progress: int) -> Vector3:
+	if progress >= LudoRules.GOAL:
+		return LudoLayout.goal_slot(p, t)
+	return LudoLayout.cell_world(LudoLayout.progress_cell(p, progress))
+
+
+## Shoot every victim on the square from where the fighter stands, then let them fall.
+## A pile of victims is a volley, not one arrow doing twelve jobs.
+func _shoot(token: TokenView, hits: Array, destination: Vector3) -> void:
+	var span := token.position.distance_to(destination)
+	token.face_towards(destination)
+	duel_started.emit(token.position.lerp(destination, 0.5) + Vector3(0, 0.12, 0), span)
+	token.attack()
+	# the release comes a beat into the clip; the projectile leaves the hand then
+	await get_tree().create_timer(0.34).timeout
+	var tint: Color = LudoLayout.HOUSES[token.player]["color"]
+	var kind := token.shot_kind()
+	var muzzle := token.position + Vector3(0, 0.48, 0)
+	var aim_dir := destination - token.position
+	if aim_dir.length() > 0.01:
+		muzzle += aim_dir.normalized() * 0.18
+	var stagger := clampf(0.70 / float(maxi(hits.size() - 1, 1)), 0.05, 0.14)
+	var delay := 0.0
+	var flight := 0.0
+	for hit in hits:
+		var victim: TokenView = tokens[hit["player"]][hit["token"]]
+		var aim := victim.position + Vector3(0, 0.42, 0)
+		# shoot() returns its own delay plus its flight, so the last call alone is the
+		# moment the final victim is hit
+		flight = fx.shoot(muzzle, aim, tint, kind, delay)
+		delay += stagger
+	await get_tree().create_timer(flight).timeout
+	for i in hits.size():
+		var hit: Dictionary = hits[i]
+		var victim: TokenView = tokens[hit["player"]][hit["token"]]
+		# a pile of victims is one event, not twelve stacked fireworks
+		if i < 3:
+			captured.emit(victim.position, hit["player"])
+		victim.die()
+	await get_tree().create_timer(1.0).timeout
+	for hit in hits:
+		var victim: TokenView = tokens[hit["player"]][hit["token"]]
+		victim.vanish_home(LudoLayout.base_slot(hit["player"], hit["token"]))
+	await get_tree().create_timer(0.42).timeout
+
+
+## Adjacent capture, at arm's length: strike, let the victims fall, fade them home.
+func _clash(token: TokenView, hits: Array) -> void:
+	var at := token.position
+	duel_started.emit(at, 0.0)
+	token.attack()
+	for i in hits.size():
+		var hit: Dictionary = hits[i]
+		var victim: TokenView = tokens[hit["player"]][hit["token"]]
+		if i < 3:
+			captured.emit(at, hit["player"])
+		victim.die()
+	await get_tree().create_timer(1.3).timeout
+	for hit in hits:
+		var victim: TokenView = tokens[hit["player"]][hit["token"]]
+		victim.vanish_home(LudoLayout.base_slot(hit["player"], hit["token"]))
+	await get_tree().create_timer(0.8).timeout
 
 
 func send_home(player: int, token: int) -> void:

@@ -184,16 +184,17 @@ func stop_follow() -> void:
 		frame_game()
 
 
-## Push in on a capture: the attacker's strike and the fall happen in this shot.
-func duel(at: Vector3) -> void:
+## Push in on a capture: the attacker's strike and the fall happen in this shot. `span`
+## is how far apart shooter and victim stand, so a bowshot frames both ends of the shot.
+func duel(at: Vector3, span := 0.0) -> void:
 	follow_target = null
 	inspect_target = null
 	_drift = false
 	target_pivot = at + Vector3(0, 0.45, 0)
 	target_pitch = deg_to_rad(-24.0)
-	target_dist = 3.3
+	target_dist = clampf(3.3 + span * 0.55, 3.3, 7.4)
 	_speed = 7.5
-	_duel_time = 2.4
+	_duel_time = 2.4 + span * 0.35
 
 
 func focus_tray(tray: Vector3) -> void:
