@@ -469,12 +469,27 @@ def c_sword_swing(sr, k):
     return norm_peak(whoosh * shape) * (0.6 + 0.4 * k)
 
 def c_clash(sr, k):
-    d = 1.0; n = nsamp(d, sr); t = taxis(n, sr)
+    """Blade on armour: a plate being struck, not a bell being rung.
+
+    The old version was five clean inharmonic sines at 620 Hz, which rings like a
+    struck glass. A killing blow needs weight under it - a short falling sub, a
+    damped plate, the crack of contact - and the metal has to die faster than the ear
+    can call it a note.
+    """
+    d = 0.9; n = nsamp(d, sr); t = taxis(n, sr)
+    # weight: the body behind the blow
+    thump = np.sin(sweep_phase(150.0 * (0.34 + 0.66 * np.exp(-t / 0.035)), sr)) \
+        * np.exp(-t / 0.13)
+    # struck plate: inharmonic, and detuned upward for the first few milliseconds
     metal = np.zeros(n)
-    for ratio, amp, tau in ((1.0, 1.0, 0.35), (1.73, 0.7, 0.24), (2.94, 0.5, 0.16), (4.41, 0.32, 0.1), (6.9, 0.2, 0.07)):
-        metal += amp * np.sin(2.0 * np.pi * 620.0 * ratio * t + 1.3 * ratio) * np.exp(-t / tau)
-    crack = highpass(noise(n, "clash"), sr, 2500.0) * np.exp(-t / 0.008)
-    return norm_peak(metal + 0.7 * crack) * (0.65 + 0.35 * k)
+    for ratio, amp, tau in ((1.0, 0.85, 0.19), (2.32, 0.55, 0.11), (3.86, 0.34, 0.065),
+                            (6.1, 0.2, 0.042), (9.4, 0.1, 0.026)):
+        metal += amp * np.sin(2.0 * np.pi * 385.0 * ratio * t
+                              * (1.0 + 0.06 * np.exp(-t / 0.05))) * np.exp(-t / tau)
+    # the contact itself, and the grit of steel sliding off plate
+    crack = highpass(noise(n, "clash"), sr, 1800.0) * np.exp(-t / 0.012)
+    grit = bandpass(noise(n, "clash"), sr, 900.0, 1.4) * np.exp(-t / 0.07)
+    return norm_peak(0.6 * thump + 0.9 * metal + 0.95 * crack + 0.45 * grit) * (0.7 + 0.3 * k)
 
 def c_shield_raise(sr, k):
     d = 0.9; n = nsamp(d, sr); t = taxis(n, sr)

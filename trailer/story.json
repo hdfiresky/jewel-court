@@ -25,8 +25,8 @@
       [0.0, "footsteps", 0.7], [0.2, "whoosh_mid", 0.7], [4.2, "taiko", 0.9],
       [5.6, "taiko", 0.9], [6.2, "riser", 0.6]]},
     {"id": "kill", "dur": 8.4, "caption": "T A K E   T H E   C O U R T", "cues": [
-      [0.4, "cast_shock", 0.9], [1.1, "magic_fly", 0.7], [1.5, "impact", 1.0],
-      [1.55, "braam", 1.0], [2.1, "body_fall", 0.8], [5.2, "taiko", 0.7]]},
+      [0.85, "sword_draw", 0.7], [1.15, "sword_swing", 0.95], [1.45, "clash", 1.0],
+      [1.55, "braam", 1.0], [2.05, "body_fall", 0.85], [5.2, "taiko", 0.7]]},
     {"id": "fire", "dur": 3.2, "cues": [
       [0.15, "cast_fire", 0.9], [0.85, "impact", 0.8], [1.0, "body_fall", 0.7]]},
     {"id": "frost", "dur": 3.2, "cues": [
