@@ -22,6 +22,7 @@ const CLIP := {
 	"attack": "attack",
 	"death": "death",
 	"cheer": "cheer",
+	"take": "take",
 }
 const SKIN_TERMS := ["hand", "head", "eye", "brow", "mouth", "hair",
 	"femalebody", "malebody", "feet", "foot", "skin"]
@@ -56,6 +57,23 @@ var _char_scale := 1.0
 var _dead := false
 var _moving := false
 
+# A fighter in its yard has laid its weapon on the stone at its feet; the bone-scale
+# trick hides the copy the skinned mesh carries in hand, and the loose prop (a
+# weapon-only GLB built from the same cast) stands in for it.
+var _skeleton: Skeleton3D
+var _weapon_bone := -1
+var _prop_scene: PackedScene
+var _prop: Node3D
+var _armed := true
+const HAND_HIDDEN := 0.0012
+## Set while a picked-up weapon is travelling from the floor to the hand.
+var _lift_t := -1.0
+var _lift_dur := 0.32
+var _lift_from := Vector3.ZERO
+var _lift_roll := 0.0
+## Length of the laid weapon in ellipsoid units, measured from the prop.
+var _prop_length := 0.5
+
 
 func setup(p: int, t: int, info: Dictionary) -> void:
 	player = p
@@ -74,6 +92,12 @@ func setup(p: int, t: int, info: Dictionary) -> void:
 		_anim = _body.find_child("AnimationPlayer", true, false) as AnimationPlayer
 		if _anim:
 			_anim.animation_finished.connect(_on_anim_finished)
+		_skeleton = _body.find_child("Skeleton3D", true, false) as Skeleton3D
+		if _skeleton:
+			_weapon_bone = _skeleton.find_bone("WEAPON")
+		var prop_path := "res://assets/props/%s_prop.glb" % CAST[p][t]
+		if ResourceLoader.exists(prop_path):
+			_prop_scene = load(prop_path)
 	_build_ring()
 	_build_collision()
 	_fit_character()
@@ -131,6 +155,116 @@ func _fit_character() -> void:
 	_char_scale = HEIGHT / SOURCE_HEIGHT
 	_body.scale = Vector3.ONE * _char_scale
 	_body.position.y = 0.0
+
+
+## True for the twelve fighters that carry something: spells are kept in hand.
+func has_weapon() -> bool:
+	return _prop_scene != null and _weapon_bone >= 0
+
+
+## Weapon in hand, nothing on the ground: a fighter on the board.
+func arm() -> void:
+	_armed = true
+	_lift_t = -1.0
+	if _prop:
+		_prop.visible = false
+	_set_hand_weapon(true)
+
+
+## Weapon laid on the stone at the fighter's feet, hands empty: a fighter in its yard.
+func lay_weapon() -> void:
+	if not has_weapon():
+		return
+	if _prop == null:
+		_build_prop()
+	if _prop == null:
+		return
+	_armed = false
+	_lift_t = -1.0
+	_set_hand_weapon(false)
+	var fwd := Vector3(-sin(_facing), 0.0, -cos(_facing))
+	var side := Vector3(cos(_facing), 0.0, -sin(_facing))
+	var seed := float(player * 4 + token)
+	var across := 0.055 * sin(seed * 1.7)
+	var lean := 0.30 * sin(seed * 2.3)
+	_prop.visible = true
+	# laid across the walk at the fighter's feet, broad side up: a bow, a blade or a
+	# warhammer all read at board distance this way, and the broad side catches the rim
+	_prop.rotation = Vector3(0.0, _facing + PI * 0.5 + lean, 0.0)
+	_prop.position = fwd * 0.27 + side * across + Vector3(0, 0.018, 0)
+
+
+## Stoop, take the weapon from the floor and rise with it. The vanilla ground pickup
+## does the kneeling; the prop rides up to the hand and the Skinned weapon takes over.
+func pick_up(duration := 1.9) -> void:
+	if not has_weapon():
+		return
+	if _prop == null:
+		_build_prop()
+	if _prop == null:
+		return
+	_dead = false
+	_armed = false
+	var length := 2.75
+	if _anim and _anim.has_animation(CLIP["take"]):
+		length = _anim.get_animation(CLIP["take"]).length
+	_play(CLIP["take"], false, length / maxf(duration, 0.6))
+	await get_tree().create_timer(duration * 0.24).timeout
+	if not is_inside_tree():
+		return
+	_lift_from = _prop.global_position
+	_lift_roll = _prop.rotation.z
+	_lift_dur = duration * 0.30
+	_lift_t = 0.0
+	await get_tree().create_timer(_lift_dur + 0.05).timeout
+	if not is_inside_tree():
+		return
+	_lift_t = -1.0
+	_set_hand_weapon(true)
+	_armed = true
+	if _prop:
+		_prop.visible = false
+
+
+func _set_hand_weapon(on: bool) -> void:
+	if _skeleton == null or _weapon_bone < 0:
+		return
+	_skeleton.set_bone_pose_scale(_weapon_bone, Vector3.ONE * (1.0 if on else HAND_HIDDEN))
+
+
+func _build_prop() -> void:
+	if _prop_scene == null:
+		return
+	_prop = _prop_scene.instantiate() as Node3D
+	if _prop == null:
+		return
+	_prop.scale = Vector3.ONE * _char_scale
+	for node in _prop.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		mi.layers = 2
+		_prop_length = mi.get_aabb().size.x * _char_scale
+	_style_character(_prop, Color(house["color"]))
+	for node in _prop.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for i in mi.mesh.get_surface_count():
+			var m := mi.get_active_material(i)
+			if m is StandardMaterial3D:
+				# a soft self-lit sheen so a dark blade still reads on a dark yard
+				m.emission_enabled = true
+				m.emission = Color(house["color"]).lerp(Color(1, 0.96, 0.86), 0.45)
+				m.emission_energy_multiplier = 0.22
+	add_child(_prop)
+	_prop.visible = false
+
+
+## Where the grip is, in world space, right now.
+func _hand_point() -> Vector3:
+	if _skeleton == null or _weapon_bone < 0:
+		return global_position
+	var pose := _skeleton.get_bone_global_pose(_weapon_bone)
+	return _skeleton.global_transform * pose.origin
 
 
 func _build_ring() -> void:
@@ -251,6 +385,7 @@ func vanish_home(world: Vector3, duration := 0.34) -> void:
 		grow.tween_property(_body, "scale", Vector3.ONE * _char_scale, duration * 0.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		await grow.finished
 	_play(CLIP["idle"], true, 1.0)
+	lay_weapon()
 
 
 func set_scale_target(v: float) -> void:
@@ -272,6 +407,8 @@ func _play(clip: String, loop := true, speed := 1.0) -> void:
 
 func _on_anim_finished(clip: String) -> void:
 	if clip == CLIP["attack"] and not _dead:
+		_play(CLIP["idle"], true, 1.0)
+	elif clip == CLIP["take"] and not _moving and not _dead:
 		_play(CLIP["idle"], true, 1.0)
 
 
@@ -304,3 +441,11 @@ func _process(delta: float) -> void:
 			_ring_mat.albedo_color = Color(house["color"], 0.16 + 0.1 * sin(_time * 1.6 + _phase))
 	_facing = lerp_angle(_facing, _wanted_facing, minf(1.0, delta * 10.0))
 	_pivot.rotation.y = _facing
+	if _lift_t >= 0.0 and _prop:
+		# the weapon rises with the hand, tracking it frame by frame
+		_lift_t += delta
+		var k := clampf(_lift_t / maxf(_lift_dur, 0.01), 0.0, 1.0)
+		_prop.global_position = _lift_from.lerp(_hand_point(), k * k)
+		_prop.rotation.z = lerpf(_lift_roll, 0.0, k)
+		if k >= 1.0:
+			_lift_t = -1.0

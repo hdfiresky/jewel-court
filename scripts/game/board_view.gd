@@ -264,6 +264,10 @@ func sync(rules: LudoRules) -> void:
 		for t in 4:
 			var token: TokenView = tokens[p][t]
 			token.place(plan[p][t]["pos"], plan[p][t]["scale"], true)
+			if rules.token_progress(p, t) < 0:
+				token.lay_weapon()
+			else:
+				token.arm()
 	_active_light = rules.current
 	clear_movable()
 
@@ -460,6 +464,8 @@ func play_move(event: Dictionary, rules: LudoRules) -> void:
 		var is_first := i == 0
 		var yard_entry: bool = is_first and bool(event["yard"])
 		if yard_entry:
+			# stoop for the weapon laid at its feet, then run out with it
+			await token.pick_up()
 			await token.step_to(target, 0.55, true)
 		else:
 			await token.step_to(target, step_time, running and i < steps.size() - 1)

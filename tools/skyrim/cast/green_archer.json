@@ -87,6 +87,10 @@
     {
       "name": "cheer",
       "hkx": "meshes/actors/character/animations/spectatorcheer.hkx"
+    },
+    {
+      "name": "take",
+      "hkx": "meshes/actors/character/animations/idlepickup_ground.hkx"
     }
   ],
   "render": {

@@ -42,6 +42,13 @@ Tools added (all host-side, run with the system Python):
 * **Robes**: mage journeyman, necromancer, warlock (used for the two mage variants).
 * **41 HKX** in `assets/meshes/actors/character/animations` (see below), including
   `mt_*` from `animations/female/`.
+* **Ground pickup**: idlepickup_ground.hkx (third person, 85 frames at 30 fps) is the
+  vanilla stoop-and-take. Every armed spec now carries it as the seventh clip 	ake;
+  the mages keep six. It is played on spawn, while the prop weapon rides to the hand.
+* 	ools/skyrim/build_props.py splits the WEAPON vertex group out of each shipped
+  .blend, lays it flat by PCA, thins the textures and exports a static
+  ssets/props/<name>_prop.glb (~100-200 KB). The skinned copy in the character is
+  hidden at runtime by scaling the WEAPON bone to 0.0012.
 * Animation inventory relevant to the cast:
   * locomotion `1hm_walkforward/runforward`, `2hm_walk…`, `bow_walk…`,
     `mag_walk…`, plus `mt_*` female idle/walk/run/sprint.
@@ -90,6 +97,7 @@ python tools/skyrim/extract_set.py        # 2. pull NIF/HKX from indexed archive
 python tools/skyrim/scan_missing.py       # 3. pull diffuse DDS from Textures0..8
 python tools/skyrim/make_cast.py           # 4. write cast/*.json (16 specs)
 pwsh -File tools/skyrim/build_all.ps1      # 5. Blender, 4 at a time -> out/*/*.glb
+blender -b --factory-startup -P tools/skyrim/build_props.py   # 6. weapon props
 ```
 
 Copy `tools/skyrim/out/*/*.glb` to `assets/cast/`, then let Godot import. Each spec

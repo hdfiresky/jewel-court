@@ -104,10 +104,21 @@ A capture is a duel: the attacker plays its class attack, the victim plays a dea
 animation and falls, the camera pushes in, the body fades out and the fighter reforms
 in its yard. The board itself never changes - same rules, same circuit, same AI.
 
+![A fighter's weapon waits at its feet](docs/yard_weapon.png)
+![Stooping to take it](docs/yard_pickup.png)
+
 The models are dark by default and the court is lit for mood, so each figure carries a
 mild house-colour tint on its gear and a camera-following fill light on its own
 render layer; that keeps the miniatures readable from any angle without flattening the
 textures.
+
+## Sound
+
+The title screen keeps the court theme. Once a match starts the music belongs to the
+house whose turn it is, and it crossfades as the turn passes: Orc war drums under a low
+horn, an Imperial marching snare with brass, a Thalmor string bed with glass bells, and
+Stormcloak horns over boots and claps. All four loops are original and synthesised - no
+game audio is shipped - see 	ools/make_house_music.py.
 
 ## How the AI plays
 
@@ -126,13 +137,15 @@ scripts/core/rules.gd      pure rules engine (no nodes, fully testable)
 scripts/core/dice.gd       the balanced die: a d6 with a short memory per house
 scripts/core/ai.gd         move scoring and selection
 scripts/game/board_view.gd board, tray, heartstone, fighters, picking, move and duel
-scripts/game/token_view.gd one fighter: model cache, tint, walk/run, attack, death
+scripts/game/token_view.gd one fighter: model cache, tint, walk/run, attack, death, weapon
 scripts/game/dice_view.gd  die physics-ish tumble and face alignment
 scripts/game/camera_rig.gd orbit, zoom, follow, duel push-in, cinematic framing
 scripts/game/fx.gd         particles: dust, capture burst, goal, confetti
 scripts/ui/*               HUD, menu, help, and the small hand-drawn controls
 scripts/audio/sound.gd     music loop and pooled one-shots (autoload "Sound")
 assets/cast/               sixteen character GLBs (see credits)
+assets/props/              the twelve hand weapons as loose props
+assets/audio/              court theme, one loop per house, one-shot effects
 art/                       artkit pixel-art lane for the board and icons
 tools/                     Blender model build, the audio synthesiser and the
                            Skyrim cast pipeline (tools/skyrim/)
@@ -146,7 +159,8 @@ docs/                      stills written by those harnesses
 python art/build.py board     # board mosaic -> assets/textures/*.png (2048px)
 python art/build.py ui        # 12 UI icons -> assets/ui/*.png
 blender -b --python-exit-code 1 -P tools/build_models.py
-python tools/gen_audio.py     # music loop + 11 effects -> assets/audio/
+python tools/gen_audio.py     # court theme + 11 effects -> assets/audio/
+python tools/make_house_music.py  # the four house loops -> assets/audio/
 ```
 
 The board mosaic is injected into `board.glb` as an embedded texture, so run the art

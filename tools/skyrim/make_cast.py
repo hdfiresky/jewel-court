@@ -81,6 +81,13 @@ CLIPS = {
     ],
 }
 
+# Every armed fighter also carries a seventh clip: the vanilla ground pickup, so a
+# fighter can stoop, take the weapon laid at its feet, and rise with it.
+TAKE = {
+    "name": "take",
+    "hkx": "meshes/actors/character/animations/idlepickup_ground.hkx",
+}
+
 TINT = {
     "imperial": [1.0, 0.93, 0.86],
     "stormcloak": [1.0, 0.98, 0.94],
@@ -249,7 +256,7 @@ def write(house, cls, data):
         "texture_size": 256,
         "parts": parts,
         "weapons": data.get("weapons", []),
-        "clips": CLIPS[cls],
+        "clips": CLIPS[cls] + ([TAKE] if data.get("weapons") else []),
         "render": {"res": [420, 620], "view": 315, "poster": True},
     }
     path = CAST / f"{name}.json"
