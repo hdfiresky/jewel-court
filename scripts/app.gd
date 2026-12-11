@@ -314,8 +314,6 @@ func _start_match(p_humans: int, p_seats: Array = []) -> void:
 	hud.log("The four houses take their thrones.", UiKit.GOLD)
 	hud.clear_roll()
 	camera_rig.frame_game()
-	Sound.set_menu(false)
-	Sound.play_house(rules.current)
 	Sound.play("turn")
 	await _delay(0.5)
 	if state == STATE_MENU:
@@ -329,7 +327,6 @@ func _begin_turn() -> void:
 	busy = false
 	state = STATE_IDLE
 	board.set_active_house(rules.current)
-	Sound.play_house(rules.current)
 	hud.set_turn(rules.current, is_human(rules.current))
 	hud.set_roll_enabled(false)
 	hud.set_status("roll the dice" if is_human(rules.current) else "the rival considers")
@@ -561,7 +558,6 @@ func _go_menu() -> void:
 	board.set_active_house(-1)
 	menu.set_muted(Sound.is_muted())
 	menu.open()
-	Sound.set_menu(true)
 	camera_rig.frame_menu()
 	Sound.play("turn", 1.0, -6.0)
 

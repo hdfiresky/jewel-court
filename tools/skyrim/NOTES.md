@@ -42,6 +42,11 @@ Tools added (all host-side, run with the system Python):
 * **Robes**: mage journeyman, necromancer, warlock (used for the two mage variants).
 * **41 HKX** in `assets/meshes/actors/character/animations` (see below), including
   `mt_*` from `animations/female/`.
+* **Body naming trap**: the body NIF ships two meshes, FemaleUnderwear (the worn
+  underwear shell) and FemaleUnderwearBody (the body itself). The helper filter used
+  to match "underwear" anywhere in the name and so hid both, deleting the body; only
+  sleeveless outfits showed it, as holes at the upper arms and thighs. Keep anything
+  with "body" in the name.
 * **Ground pickup**: idlepickup_ground.hkx (third person, 85 frames at 30 fps) is the
   vanilla stoop-and-take. Every armed spec now carries it as the seventh clip 	ake;
   the mages keep six. It is played on spawn, while the prop weapon rides to the hand.

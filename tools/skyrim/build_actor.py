@@ -130,11 +130,18 @@ def fix_orphans(master):
 
 
 def hide_inner_shell(objects):
-    """Hide helper meshes: the CBBE shell inside 3BA, scabbards and blood overlays."""
+    """Hide helper meshes: the CBBE shell inside 3BA, scabbards and blood overlays.
+
+    The body NIF names its meshes FemaleUnderwear (the worn underwear shell) and
+    FemaleUnderwearBody (the actual body). Matching the word "underwear" alone hid
+    both, deleting the whole body: sleeveless outfits then showed holes at the upper
+    arms and thighs, while fully armoured fighters looked intact.
+    """
     hidden = []
     for obj in objects:
         low = obj.name.lower()
-        if any(k in low for k in ("cbbe", "scabbard", "scb", "blood", "underwear")):
+        shell = "underwear" in low and "body" not in low
+        if any(k in low for k in ("cbbe", "scabbard", "scb", "blood")) or shell:
             obj.hide_render = True
             obj.hide_viewport = True
             hidden.append(obj.name)

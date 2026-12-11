@@ -114,11 +114,8 @@ textures.
 
 ## Sound
 
-The title screen keeps the court theme. Once a match starts the music belongs to the
-house whose turn it is, and it crossfades as the turn passes: Orc war drums under a low
-horn, an Imperial marching snare with brass, a Thalmor string bed with glass bells, and
-Stormcloak horns over boots and claps. All four loops are original and synthesised - no
-game audio is shipped - see 	ools/make_house_music.py.
+One court theme plays throughout, synthesised for this project and looping under the
+pooled one-shot effects; no game audio is shipped. See 	ools/gen_audio.py.
 
 ## How the AI plays
 
@@ -145,7 +142,7 @@ scripts/ui/*               HUD, menu, help, and the small hand-drawn controls
 scripts/audio/sound.gd     music loop and pooled one-shots (autoload "Sound")
 assets/cast/               sixteen character GLBs (see credits)
 assets/props/              the twelve hand weapons as loose props
-assets/audio/              court theme, one loop per house, one-shot effects
+assets/audio/              court theme and one-shot effects
 art/                       artkit pixel-art lane for the board and icons
 tools/                     Blender model build, the audio synthesiser and the
                            Skyrim cast pipeline (tools/skyrim/)
@@ -160,7 +157,6 @@ python art/build.py board     # board mosaic -> assets/textures/*.png (2048px)
 python art/build.py ui        # 12 UI icons -> assets/ui/*.png
 blender -b --python-exit-code 1 -P tools/build_models.py
 python tools/gen_audio.py     # court theme + 11 effects -> assets/audio/
-python tools/make_house_music.py  # the four house loops -> assets/audio/
 ```
 
 The board mosaic is injected into `board.glb` as an embedded texture, so run the art
@@ -220,6 +216,8 @@ godot --path . --resolution 1568x720 --script res://tests/probe_inspect.gd # tap
 godot --path . --script res://tests/auto_play.gd    # a whole AI match at 40x speed
 godot --path . --script res://tests/probe_pick.gd   # screen-space picking
 godot --path . --script res://tests/probe_cast.gd   # a character's clips and skeleton
+godot --path . --resolution 1568x720 --script res://tests/probe_cast_close.gd -- 3  # each class of a house, head to toe
+godot --path . --resolution 1568x720 --script res://tests/probe_yard_weapon.gd      # weapon laid down, stooped for, taken
 godot --path . --script res://tests/play_crowd.gd --resolution 1600x900 -- safe   # crowded star, real clicks
 godot --path . --script res://tests/play_crowd.gd --resolution 1600x900 -- attack # crowded open cell, real clicks
 godot --path . --script res://tests/shot_capture.gd # eight frames of a capture, for the sheet
