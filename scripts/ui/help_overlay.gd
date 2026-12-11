@@ -45,8 +45,9 @@ func _ready() -> void:
 	_block(grid, "02 · THE RUN", "Run the full circuit, then turn into your own lane. The heartstone needs an exact roll; overshooting is not a move.")
 	_block(grid, "03 · THE HUNT", "Land on a rival to send it home and roll again. Star squares and the four start squares are sanctuaries — no captures there.")
 	_block(grid, "04 · THE CROWN", "The first house to bring all four fighters to the heartstone wins the court.")
-	var footer := UiKit.label("Drag to orbit  ·  Scroll to zoom  ·  Space to roll  ·  C for the cinematic camera  ·  Esc to pause", UiKit.sans(), 12, Color(UiKit.MUTED, 0.9))
+	var footer := UiKit.label("Drag to orbit  ·  Scroll or pinch to zoom, then drag to walk the court\nTap a fighter for its portrait  ·  Space to roll  ·  C for the cinematic camera  ·  Esc to pause", UiKit.sans(), 12, Color(UiKit.MUTED, 0.9))
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	footer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(footer)
 
 

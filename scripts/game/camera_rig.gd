@@ -28,11 +28,27 @@ var cinematic := false
 ## What the resting camera frames, set by the board once it is built.
 var content := AABB(Vector3(-4.2, -0.6, -4.2), Vector3(8.4, 1.2, 8.4))
 var _wide := AABB(Vector3(-4.2, -0.6, -4.2), Vector3(8.4, 1.2, 8.4))
-## How much of the viewport the court is allowed to fill when resting.
+## How much of the viewport the court fills when resting, and on the title screen.
 const FRAME_FILL := 0.83
+const MENU_FILL := 0.78
+## The title panel owns the left of the screen; the court sits this far right of centre.
+const MENU_SHIFT := 0.1
 ## Pinch / wheel zoom, kept between turns and applied on top of the fitted distance.
 var user_zoom := 1.0
+const ZOOM_MIN := 0.12
+const ZOOM_MAX := 2.2
+## Closer than this, a drag explores the court instead of orbiting it.
+const PAN_ZOOM := 0.7
+## Where the player has dragged the court to, on top of the framed centre.
+var user_pan := Vector3.ZERO
 var _frame_dist := 18.6
+## A single fighter brought up for a close look: tap it to inspect, tap away to leave.
+var inspect_target: Node3D
+const INSPECT_DIST := 2.1
+const INSPECT_PITCH := -14.0
+## The fighter sits this fraction of the screen left of centre, clear of the HUD.
+const INSPECT_SHIFT := 0.12
+var _inspect_zoom := 1.0
 
 
 func _ready() -> void:
@@ -59,10 +75,20 @@ func _ready() -> void:
 
 func frame_menu() -> void:
 	follow_target = null
-	target_pivot = Vector3(0.0, 0.30, 0.10)
+	inspect_target = null
 	target_yaw = deg_to_rad(-31.0)
 	target_pitch = deg_to_rad(-31.0)
-	target_dist = 22.5
+	var centre := content.get_center() + Vector3(0, 0.24, 0)
+	var right := Vector3(cos(target_yaw), 0.0, -sin(target_yaw))
+	var pivot := centre
+	var dist := _fit_distance(target_yaw, target_pitch, MENU_FILL, pivot)
+	for i in 2:
+		# leave the left third of the screen to the title panel
+		var width := 2.0 * dist * tan(deg_to_rad(fov) * 0.5) * _aspect()
+		pivot = centre - right * width * MENU_SHIFT
+		dist = _fit_distance(target_yaw, target_pitch, MENU_FILL, pivot)
+	target_pivot = pivot
+	target_dist = dist
 	_drift = true
 	_speed = 2.2
 
@@ -75,15 +101,16 @@ func set_content(box: AABB, wide := AABB()) -> void:
 		_wide = wide if wide.size.x > 0.1 else box
 
 
-## Distance at which the court fills FRAME_FILL of the viewport at these angles.
-## Aspect matters: a wide phone can come closer before the court touches the edges.
-func _fit_distance(yaw_angle: float, pitch_angle: float) -> float:
+## Distance at which the court fills `fill` of the viewport at these angles. Aspect
+## matters: a wide phone can come closer before the court touches the edges.
+func _fit_distance(yaw_angle: float, pitch_angle: float, fill := FRAME_FILL,
+		pivot := Vector3.INF) -> float:
 	var view := get_viewport().get_visible_rect().size
 	var aspect := view.x / maxf(view.y, 1.0)
-	var half_v := tan(deg_to_rad(fov) * 0.5) * FRAME_FILL
+	var half_v := tan(deg_to_rad(fov) * 0.5) * fill
 	var half_h := half_v * aspect
 	var basis := Basis.from_euler(Vector3(pitch_angle, yaw_angle, 0.0))
-	var centre := content.get_center()
+	var centre := pivot if pivot != Vector3.INF else content.get_center()
 	var need := 0.0
 	for i in 8:
 		# camera space: the rig sits `d` along +Z and looks at the centre, so a corner
@@ -101,19 +128,48 @@ func _fit_distance(yaw_angle: float, pitch_angle: float) -> float:
 
 func frame_game() -> void:
 	follow_target = null
+	inspect_target = null
 	_duel_time = 0.0
 	target_yaw = deg_to_rad(24.0)
 	target_pitch = deg_to_rad(-50.5)
 	_frame_dist = _fit_distance(target_yaw, target_pitch)
-	target_pivot = content.get_center() + Vector3(0, 0.05, 0)
+	target_pivot = content.get_center() + Vector3(0, 0.05, 0) + user_pan
 	target_dist = _frame_dist * (0.88 if cinematic else 1.0) * user_zoom
 	_drift = true
 	_speed = 3.6
 
 
+## Point the camera at one fighter, head to toe, from the front. `facing` is the
+## model's heading in radians; the camera sits in front of it and looks back.
+func inspect(node: Node3D, facing: float) -> void:
+	follow_target = null
+	inspect_target = node
+	_duel_time = 0.0
+	_inspect_zoom = 1.0
+	target_pitch = deg_to_rad(INSPECT_PITCH)
+	target_yaw = facing + PI
+	target_dist = INSPECT_DIST
+	target_pivot = _inspect_pivot(node.position)
+	_drift = false
+	_speed = 6.5
+
+
+## Where the camera must look so a fighter stands off-centre, whole and clear of the
+## panels: the pivot sits to the right of the fighter by a fraction of the frame.
+func _inspect_pivot(at: Vector3) -> Vector3:
+	var span := 2.0 * target_dist * tan(deg_to_rad(fov) * 0.5) * _aspect()
+	var right := Vector3(cos(target_yaw), 0.0, -sin(target_yaw))
+	return at + Vector3(0, 0.42, 0) + right * span * INSPECT_SHIFT
+
+
+func is_inspecting() -> bool:
+	return inspect_target != null
+
+
 ## Track a moving piece closely: the cinematic camera mode.
 func follow(node: Node3D) -> void:
 	follow_target = node
+	inspect_target = null
 	target_pitch = deg_to_rad(-34.0)
 	target_dist = 4.6
 	_drift = false
@@ -131,6 +187,7 @@ func stop_follow() -> void:
 ## Push in on a capture: the attacker's strike and the fall happen in this shot.
 func duel(at: Vector3) -> void:
 	follow_target = null
+	inspect_target = null
 	_drift = false
 	target_pivot = at + Vector3(0, 0.45, 0)
 	target_pitch = deg_to_rad(-24.0)
@@ -160,22 +217,75 @@ func shake(amount: float) -> void:
 
 
 func orbit(dx: float, dy: float) -> void:
+	# close to the board a drag should walk the court, not swing around it; a fighter
+	# under inspection is worth circling, though
+	if user_zoom < PAN_ZOOM and not is_inspecting():
+		pan_screen(Vector2(dx, dy))
+		return
 	user_yaw = clampf(user_yaw - dx * 0.006, -1.1, 1.1)
 	user_pitch = clampf(user_pitch - dy * 0.004, -0.34, 0.3)
 
 
+## Slide the court under the finger, in screen pixels. Used by a drag when zoomed in
+## and by the middle of a two-finger gesture.
+func pan_screen(delta: Vector2) -> void:
+	var view := get_viewport().get_visible_rect().size
+	var per_pixel := 2.0 * dist * tan(deg_to_rad(fov) * 0.5) / maxf(view.y, 1.0)
+	# seen at a shallow angle the floor slides further than the pixels suggest
+	per_pixel /= clampf(sin(-pitch), 0.25, 1.0)
+	var right := Vector3(cos(yaw), 0.0, -sin(yaw))
+	var forward := Vector3(-sin(yaw), 0.0, -cos(yaw))
+	user_pan += (-right * delta.x + forward * delta.y) * per_pixel
+	_clamp_pan()
+	if follow_target == null and _duel_time <= 0.0:
+		target_pivot = content.get_center() + Vector3(0, 0.05, 0) + user_pan
+
+
+## Back to the framed court, at the default distance and heading.
+func reset_view() -> void:
+	inspect_target = null
+	user_zoom = 1.0
+	user_pan = Vector3.ZERO
+	user_yaw = 0.0
+	user_pitch = 0.0
+
+
+func _aspect() -> float:
+	var view := get_viewport().get_visible_rect().size
+	return view.x / maxf(view.y, 1.0)
+
+
+func _clamp_pan() -> void:
+	var half := content.size * 0.5
+	user_pan.x = clampf(user_pan.x, -half.x, half.x)
+	user_pan.z = clampf(user_pan.z, -half.z, half.z)
+	user_pan.y = 0.0
+
+
 ## `factor` under 1 moves the camera closer, over 1 pulls it back. Kept between turns.
 func zoom(factor: float) -> void:
-	user_zoom = clampf(user_zoom * factor, 0.55, 2.2)
+	if is_inspecting():
+		# up close the zoom belongs to the fighter, not to the whole court
+		_inspect_zoom = clampf(_inspect_zoom * factor, 0.55, 3.2)
+		target_dist = INSPECT_DIST * _inspect_zoom
+		target_pivot = _inspect_pivot(inspect_target.position)
+		return
+	user_zoom = clampf(user_zoom * factor, ZOOM_MIN, ZOOM_MAX)
+	if user_zoom >= 1.0:
+		# back to the whole court: let it sit centred again
+		user_pan = Vector3.ZERO
 	if follow_target == null and _duel_time <= 0.0:
+		target_pivot = content.get_center() + Vector3(0, 0.05, 0) + user_pan
 		target_dist = clampf(_frame_dist * user_zoom * (0.88 if cinematic else 1.0),
-			3.0, 40.0)
+			0.9, 40.0)
 
 
 func _process(delta: float) -> void:
 	_time += delta
 	if follow_target:
 		target_pivot = follow_target.position + Vector3(0, 0.22, 0)
+	if inspect_target:
+		target_pivot = _inspect_pivot(inspect_target.position)
 	if _duel_time > 0.0:
 		_duel_time -= delta
 		if _duel_time <= 0.0:

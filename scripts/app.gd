@@ -20,6 +20,8 @@ var ai := LudoAi.new(2026)
 var rng := RandomNumberGenerator.new()
 var dice := Dice.new()
 var humans := 1
+## The house each human seat plays, in seat order. Everyone else is a rival.
+var seats: Array[int] = [0]
 var state := STATE_MENU
 var busy := false
 var sixes := 0
@@ -30,6 +32,7 @@ var _mouse_press := Vector2(-999, -999)
 var _dragging := false
 var _touches := {}
 var _pinch := 0.0
+var _pinch_centre := Vector2.ZERO
 var cinematic := false
 var _duel_until_ms := 0
 
@@ -272,7 +275,7 @@ void fragment() {
 
 # ------------------------------------------------------------------ match
 func is_human(p: int) -> bool:
-	return p < humans
+	return seats.has(p)
 
 
 ## True when every fighter of a house is still in its yard: only a six helps then.
@@ -283,15 +286,19 @@ func _yard_bound(p: int) -> bool:
 	return true
 
 
-func _start_match(p_humans: int) -> void:
+func _start_match(p_humans: int, p_seats: Array = []) -> void:
 	match_id += 1
 	humans = p_humans
+	seats = []
+	for i in p_humans:
+		seats.append(int(p_seats[i]) if p_seats.size() > i else i)
 	get_tree().paused = false
 	_pause_open = false
 	help.close()
 	menu.close()
 	rules.reset()
 	dice.reset()
+	camera_rig.reset_view()
 	sixes = 0
 	last_roll = 0
 	busy = false
@@ -300,7 +307,7 @@ func _start_match(p_humans: int) -> void:
 	board.die.reset()
 	board.set_active_house(0)
 	hud.rules = rules
-	hud.setup(humans)
+	hud.setup(seats)
 	hud.set_muted(Sound.is_muted())
 	hud.refresh()
 	hud.set_turn(0, is_human(0))
@@ -533,7 +540,7 @@ func _on_dice_impact(at: Vector3, strength: float) -> void:
 
 
 func _restart() -> void:
-	_start_match(humans)
+	_start_match(humans, seats)
 
 
 func _go_menu() -> void:
@@ -614,11 +621,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _touches.size() >= 2:
 			# two fingers are a pinch, never a tap: drop the pending click and orbit
 			_pinch = _spread()
+			_pinch_centre = _touch_centre()
 			_mouse_press = Vector2(-999, -999)
 			_dragging = true
 			get_viewport().set_input_as_handled()
 		elif _touches.is_empty():
 			_pinch = 0.0
+			_pinch_centre = Vector2.ZERO
 	elif event is InputEventScreenDrag:
 		if state == STATE_MENU or _pause_open:
 			return
@@ -628,7 +637,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			var spread := _spread()
 			if _pinch > 1.0 and spread > 1.0:
 				camera_rig.zoom(clampf(_pinch / spread, 0.9, 1.1))
+			var centre := _touch_centre()
+			if _pinch_centre != Vector2.ZERO:
+				# both fingers drifting together walks the court
+				camera_rig.pan_screen(centre - _pinch_centre)
 			_pinch = spread
+			_pinch_centre = centre
 			get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT:
@@ -638,7 +652,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				var travel: float = event.position.distance_to(_mouse_press)
 				_mouse_press = Vector2(-999, -999)
-				if travel < 7.0 and not _dragging and state == STATE_SELECTING:
+				if travel < 7.0 and not _dragging and state in [STATE_IDLE, STATE_SELECTING]:
 					_click(event.position)
 		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			camera_rig.zoom(0.93)
@@ -665,9 +679,17 @@ func _unhandled_input(event: InputEvent) -> void:
 func _click(pos: Vector2) -> void:
 	var token := board.pick(camera_rig.cam, pos)
 	if token == null:
+		# a tap on the cloth leaves the close-up and returns to the whole court
+		if camera_rig.is_inspecting():
+			camera_rig.frame_game()
 		return
-	if board.is_movable(token.player, token.token):
+	if state == STATE_SELECTING and board.is_movable(token.player, token.token):
 		_execute(token.token)
+		return
+	if state != STATE_MENU:
+		# bring that fighter up head to toe, the way a miniature would be picked up
+		camera_rig.inspect(token, token.heading())
+		Sound.play("select", 1.0, -10.0)
 	else:
 		Sound.play("invalid", 1.0, -18.0)
 
@@ -680,6 +702,16 @@ func _spread() -> float:
 		for j in range(i + 1, points.size()):
 			widest = maxf(widest, (points[i] as Vector2).distance_to(points[j]))
 	return widest
+
+
+## Middle of the fingers currently down, in screen pixels.
+func _touch_centre() -> Vector2:
+	if _touches.is_empty():
+		return Vector2.ZERO
+	var sum := Vector2.ZERO
+	for point in _touches.values():
+		sum += point as Vector2
+	return sum / float(_touches.size())
 
 
 func _delay(sec: float) -> void:

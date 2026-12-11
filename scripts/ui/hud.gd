@@ -11,7 +11,7 @@ signal again_requested
 signal cinematic_toggled(on: bool)
 
 var rules: LudoRules
-var humans := 1
+var seats: Array = [0]
 var active_player := 0
 var _cards: Array = []
 var _pips: Array = []
@@ -356,10 +356,10 @@ func _build_toast() -> void:
 	_toast.add_child(_toast_label)
 
 
-func setup(p_humans: int) -> void:
-	humans = p_humans
+func setup(p_seats: Array) -> void:
+	seats = p_seats
 	for p in 4:
-		_roles[p].text = "Y O U" if p < humans else "R I V A L"
+		_roles[p].text = "Y O U" if seats.has(p) else "R I V A L"
 	_pips_update()
 	visible = true
 	_toast.modulate.a = 0.0

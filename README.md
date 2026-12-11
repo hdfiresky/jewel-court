@@ -27,6 +27,8 @@ The four houses, four classes each:
 
 ![Choosing a fighter](docs/shot_select.png)
 
+![A fighter picked up for a portrait](docs/layout_inspect.png)
+
 ![The heartstone, close up](docs/close_heart.png)
 
 ![A capture, frame by frame](docs/capture_sheet.png)
@@ -41,23 +43,26 @@ The four houses, four classes each:
 godot --path .            # or open the folder in Godot 4.7 and press F5
 ```
 
-Choose 1-4 human players; the remaining houses are played by the AI. Press
-**Take the Court**.
+Choose 1-4 human players; the remaining houses are played by the AI. Under **Houses**,
+tap a seat's chip to give it another house - two players can sit on any two houses,
+not just the first two. Press **Take the Court**.
 
 | Input | Action |
 | --- | --- |
 | `Roll` button / `Space` | cast the die |
 | Left click a fighter | run that fighter (when more than one is legal) |
-| Left drag | orbit the camera |
+| Left click a fighter you cannot move | pick it up for a portrait: head to toe, front on |
+| Left drag | orbit the camera, or walk the court once you are zoomed in |
 | Mouse wheel / two-finger pinch | zoom the board (kept between turns) |
 | Camera button / `C` | cinematic camera: follows the runner, pushes in on kills |
 | `Esc` | pause, or close the current panel |
+| Speaker button | mute / unmute (remembered between sessions) |
+| `?` button | rules and controls |
 
 On a phone the cinematic camera starts on, so every move is followed close up; the
 camera button turns it off. The resting shot frames the board to the shape of the
-screen, and pinching zooms in on the court for a closer look.
-| Speaker button | mute / unmute (remembered between sessions) |
-| `?` button | rules and controls |
+screen. Pinch in and a fighter fills the frame - pinch and drag to walk the court, or
+tap any fighter for a portrait with nothing in the way; tap the cloth to go back.
 
 ## The rules
 
@@ -196,7 +201,8 @@ godot --path . --script res://tests/shot_ui.gd      # help and pause panels
 godot --path . --script res://tests/shot_motion.gd  # frames mid-move
 godot --path . --script res://tests/shot_walk.gd    # the cinematic follow shot
 godot --path . --resolution 1568x720 --script res://tests/shot_layout.gd  # the resting shot, phone shaped
-godot --path . --resolution 1568x720 --script res://tests/probe_pinch.gd   # two fingers zoom, never orbit
+godot --path . --resolution 1568x720 --script res://tests/probe_pinch.gd   # two fingers zoom and pan, never orbit
+godot --path . --resolution 1568x720 --script res://tests/probe_inspect.gd # tap a fighter, portrait framing, house picker
 godot --path . --script res://tests/auto_play.gd    # a whole AI match at 40x speed
 godot --path . --script res://tests/probe_pick.gd   # screen-space picking
 godot --path . --script res://tests/probe_cast.gd   # a character's clips and skeleton

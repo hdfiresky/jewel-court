@@ -194,6 +194,11 @@ func face_towards(world: Vector3) -> void:
 		_wanted_facing = atan2(-d.x, -d.z)
 
 
+## Which way the fighter is turned, in radians (the model's forward is -Z).
+func heading() -> float:
+	return _facing
+
+
 ## Glide one cell while the fighter walks or runs. `duration` is the time on the board,
 ## not the clip length: the loop's playback rate is matched to the distance covered.
 func step_to(world: Vector3, duration: float, running := false) -> void:

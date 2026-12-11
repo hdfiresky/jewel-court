@@ -1,12 +1,15 @@
 class_name MenuScreen
 extends Control
 
-signal start_requested(humans: int)
+signal start_requested(humans: int, seats: Array)
 signal help_requested
 
 var humans := 1
+## Which house each human seat plays, in seat order: [0] Emerald, [1] Ruby, ...
+var seats: Array[int] = [0, 1, 2, 3]
 var _muted := false
 var _human_buttons: Array[Button] = []
+var _seat_buttons: Array[Button] = []
 var _helper: Label
 var _content: VBoxContainer
 var _sound_btn: Button
@@ -112,7 +115,27 @@ func _build_content() -> void:
 	_helper = UiKit.label("", UiKit.sans(), 13, UiKit.MUTED)
 	_content.add_child(UiKit.spacer(8))
 	_content.add_child(_helper)
-	_content.add_child(UiKit.spacer(24))
+	_content.add_child(UiKit.spacer(18))
+
+	var seat_label := UiKit.label("H O U S E S", UiKit.spaced(UiKit.sans_bold(), 2.6), 10,
+		Color(UiKit.GOLD, 0.82))
+	_content.add_child(seat_label)
+	_content.add_child(UiKit.spacer(9))
+	var seats_row := HBoxContainer.new()
+	seats_row.add_theme_constant_override("separation", 8)
+	seats_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_content.add_child(seats_row)
+	for i in 4:
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		b.add_theme_font_override("font", UiKit.sans_bold())
+		b.add_theme_font_size_override("font_size", 13)
+		b.custom_minimum_size = Vector2(150, 42)
+		b.pressed.connect(_on_seat.bind(i))
+		seats_row.add_child(b)
+		_seat_buttons.append(b)
+	_content.add_child(UiKit.spacer(22))
 
 	var play := UiKit.button_primary("TAKE THE COURT", 360, 64)
 	play.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -170,6 +193,48 @@ func _select_humans(n: int) -> void:
 		4: "Pass the device — four thrones, no rivals.",
 	}
 	_helper.text = lines.get(n, "")
+	_refresh_seats()
+
+
+## One chip per human seat: its number and the house it plays. Tapping cycles that
+## seat to the next house, swapping with whoever held it.
+func _refresh_seats() -> void:
+	for i in 4:
+		var b := _seat_buttons[i]
+		b.visible = i < humans
+		if not b.visible:
+			continue
+		var house: Dictionary = LudoLayout.HOUSES[seats[i]]
+		b.text = "%d  %s" % [i + 1, house["name"].to_upper()]
+		b.add_theme_stylebox_override("normal", _pill(true))
+		b.add_theme_stylebox_override("hover", _pill(true, true))
+		b.add_theme_stylebox_override("pressed", _pill(true))
+		b.add_theme_color_override("font_color", UiKit.INK)
+		b.add_theme_color_override("font_hover_color", UiKit.INK)
+		b.add_theme_icon_override("icon", _gem_icon(Color(house["color"])))
+
+
+## A small cut gem, so a chip reads as a house rather than a colour swatch.
+func _gem_icon(color: Color) -> Texture2D:
+	var img := Image.create(12, 12, false, Image.FORMAT_RGBA8)
+	for y in 12:
+		for x in 12:
+			if absf(x - 5.5) + absf(y - 5.5) <= 6.0:
+				var shade := color.lightened(0.25) if y < 5 else color.darkened(0.18)
+				img.set_pixel(x, y, shade)
+	return ImageTexture.create_from_image(img)
+
+
+func _on_seat(i: int) -> void:
+	var want: int = (seats[i] + 1) % 4
+	for j in humans:
+		if j != i and seats[j] == want:
+			# whoever held that house takes this seat's old one
+			seats[j] = seats[i]
+			break
+	seats[i] = want
+	_refresh_seats()
+	Sound.play("ui", 1.0, -12.0)
 
 
 func _pill(active: bool, hover := false) -> StyleBoxFlat:
@@ -193,7 +258,7 @@ func _pill(active: bool, hover := false) -> StyleBoxFlat:
 
 func _on_play() -> void:
 	Sound.play("ui")
-	start_requested.emit(humans)
+	start_requested.emit(humans, seats.slice(0, humans))
 
 
 func _on_sound() -> void:

@@ -14,6 +14,9 @@ func _go() -> void:
 	root.add_child(scene)
 	for i in 8:
 		await process_frame
+	await create_timer(1.6).timeout
+	var menu_dist = scene.camera_rig.target_dist
+	print("menu dist ", snappedf(menu_dist, 0.01))
 	scene._start_match(1)
 	await create_timer(2.4).timeout
 	var rig: CameraRig = scene.camera_rig
