@@ -13,6 +13,7 @@ signal cinematic_toggled(on: bool)
 var rules: LudoRules
 var seats: Array = [0]
 var active_player := 0
+var _houses_panel: PanelContainer
 var _cards: Array = []
 var _pips: Array = []
 var _names: Array = []
@@ -171,6 +172,7 @@ func _build_houses() -> void:
 	panel.add_theme_stylebox_override("panel", UiKit.panel(Color(0.032, 0.046, 0.054, 0.80), 18))
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(panel)
+	_houses_panel = panel
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
 	panel.add_child(v)
@@ -217,7 +219,14 @@ func _build_houses() -> void:
 		_roles.append(role)
 		_pips[-1].set_meta("count_label", count)
 	# fit the panel to its content
-	panel.offset_bottom = panel.offset_top + 48 + 4 * 76 + 3 * 10 + 34
+	_fit_houses(4)
+
+
+## Shrink the panel to the thrones in play: a two-house court does not leave two
+## empty card slots hanging under the log.
+func _fit_houses(n: int) -> void:
+	_houses_panel.offset_bottom = (_houses_panel.offset_top + 48 + n * 76
+		+ maxi(n - 1, 0) * 10 + 34)
 
 
 func _card_style(active: bool, p: int) -> StyleBoxFlat:
@@ -356,10 +365,13 @@ func _build_toast() -> void:
 	_toast.add_child(_toast_label)
 
 
-func setup(p_seats: Array) -> void:
+func setup(p_seats: Array, p_order: Array = []) -> void:
 	seats = p_seats
+	var order: Array = p_order if not p_order.is_empty() else [0, 1, 2, 3]
 	for p in 4:
+		_cards[p].visible = order.has(p)
 		_roles[p].text = "Y O U" if seats.has(p) else "R I V A L"
+	_fit_houses(order.size())
 	_pips_update()
 	visible = true
 	_toast.modulate.a = 0.0

@@ -1,15 +1,20 @@
 class_name MenuScreen
 extends Control
 
-signal start_requested(humans: int, seats: Array)
+signal start_requested(humans: int, seats: Array, rivals: Array)
 signal help_requested
 
+## How many thrones are set: two to four houses share the court.
+var seat_count := 4
 var humans := 1
-## Which house each human seat plays, in seat order: [0] Emerald, [1] Ruby, ...
+## The house each seat plays, in seat order: [0] Emerald, [1] Ruby, ...
 var seats: Array[int] = [0, 1, 2, 3]
+## True where a human holds that seat; the rest are the court's own players.
+var human_seats: Array[bool] = [true, false, false, false]
 var _muted := false
-var _human_buttons: Array[Button] = []
+var _count_buttons: Array[Button] = []
 var _seat_buttons: Array[Button] = []
+var _role_buttons: Array[Button] = []
 var _helper: Label
 var _content: VBoxContainer
 var _sound_btn: Button
@@ -94,30 +99,30 @@ func _build_content() -> void:
 	_content.add_child(UiKit.gold_rule(420))
 	_content.add_child(UiKit.spacer(26))
 
-	var rowlabel := UiKit.label("P L A Y E R S", UiKit.spaced(UiKit.sans_bold(), 2.6), 10, Color(UiKit.GOLD, 0.82))
+	var rowlabel := UiKit.label("H O U S E S   I N   P L A Y", UiKit.spaced(UiKit.sans_bold(), 2.6), 10,
+		Color(UiKit.GOLD, 0.82))
 	_content.add_child(rowlabel)
 	_content.add_child(UiKit.spacer(9))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_content.add_child(row)
-	for i in 4:
+	for n in [2, 3, 4]:
 		var b := Button.new()
-		b.text = str(i + 1)
+		b.text = str(n)
 		b.custom_minimum_size = Vector2(52, 44)
 		b.focus_mode = Control.FOCUS_NONE
 		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		b.add_theme_font_override("font", UiKit.sans_bold())
-		b.add_theme_font_size_override("font_size", 19)
-		b.pressed.connect(_on_humans.bind(i + 1))
+		b.pressed.connect(_on_count.bind(n))
 		row.add_child(b)
-		_human_buttons.append(b)
+		_count_buttons.append(b)
 	_helper = UiKit.label("", UiKit.sans(), 13, UiKit.MUTED)
 	_content.add_child(UiKit.spacer(8))
 	_content.add_child(_helper)
 	_content.add_child(UiKit.spacer(18))
 
-	var seat_label := UiKit.label("H O U S E S", UiKit.spaced(UiKit.sans_bold(), 2.6), 10,
+	var seat_label := UiKit.label("S E A T S", UiKit.spaced(UiKit.sans_bold(), 2.6), 10,
 		Color(UiKit.GOLD, 0.82))
 	_content.add_child(seat_label)
 	_content.add_child(UiKit.spacer(9))
@@ -130,11 +135,25 @@ func _build_content() -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		b.add_theme_font_override("font", UiKit.sans_bold())
-		b.add_theme_font_size_override("font_size", 13)
 		b.custom_minimum_size = Vector2(150, 42)
 		b.pressed.connect(_on_seat.bind(i))
 		seats_row.add_child(b)
 		_seat_buttons.append(b)
+	# under each throne, who holds it: a person at the table or the court itself
+	_content.add_child(UiKit.spacer(6))
+	var roles_row := HBoxContainer.new()
+	roles_row.add_theme_constant_override("separation", 8)
+	roles_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_content.add_child(roles_row)
+	for i in 4:
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		b.add_theme_font_override("font", UiKit.sans_bold())
+		b.custom_minimum_size = Vector2(150, 28)
+		b.pressed.connect(_on_role.bind(i))
+		roles_row.add_child(b)
+		_role_buttons.append(b)
 	_content.add_child(UiKit.spacer(22))
 
 	var play := UiKit.button_primary("TAKE THE COURT", 360, 64)
@@ -146,7 +165,7 @@ func _build_content() -> void:
 	help.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	help.pressed.connect(func() -> void: help_requested.emit())
 	_content.add_child(help)
-	_select_humans(1)
+	_select_count(4)
 
 
 func _build_sound() -> void:
@@ -171,47 +190,86 @@ func _build_footer() -> void:
 	add_child(foot)
 
 
-func _on_humans(n: int) -> void:
-	_select_humans(n)
+func _on_count(n: int) -> void:
+	_select_count(n)
 	Sound.play("ui", 1.0, -12.0)
 
 
-func _select_humans(n: int) -> void:
-	humans = n
-	for i in 4:
-		var b := _human_buttons[i]
-		var on := i + 1 == n
-		b.add_theme_stylebox_override("normal", _pill(on))
-		b.add_theme_stylebox_override("hover", _pill(on, true))
-		b.add_theme_stylebox_override("pressed", _pill(true))
-		b.add_theme_color_override("font_color", UiKit.INK if on else UiKit.TEXT)
-		b.add_theme_color_override("font_hover_color", UiKit.INK if on else UiKit.GOLD_HI)
-	var lines := {
-		1: "Solo — three rivals will answer.",
-		2: "Two houses, two rivals.",
-		3: "Three houses against one rival.",
-		4: "Pass the device — four thrones, no rivals.",
-	}
-	_helper.text = lines.get(n, "")
-	_refresh_seats()
+## Set how many thrones are played. A seat that comes back into play takes the
+## first house nobody else holds, so no two thrones are ever the same colour.
+func _select_count(n: int) -> void:
+	seat_count = n
+	var used := {}
+	for i in seat_count:
+		used[seats[i]] = true
+	for i in range(seat_count, 4):
+		for h in 4:
+			if not used.has(h):
+				seats[i] = h
+				used[h] = true
+				break
+	if not _any_human():
+		human_seats[0] = true
+	_refresh()
 
 
-## One chip per human seat: its number and the house it plays. Tapping cycles that
-## seat to the next house, swapping with whoever held it.
-func _refresh_seats() -> void:
+func _human_count() -> int:
+	var n := 0
+	for i in seat_count:
+		if human_seats[i]:
+			n += 1
+	return n
+
+
+func _any_human() -> bool:
+	return _human_count() > 0
+
+
+## One line under the thrones: who is at the table and who answers from the court.
+func _describe() -> String:
+	const WORDS := ["no", "one", "two", "three", "four"]
+	var h := _human_count()
+	var r := seat_count - h
+	var rivals := "%s rival%s" % [WORDS[r], "" if r == 1 else "s"]
+	if r == 0:
+		return "Pass the device — %s thrones, no rivals." % WORDS[seat_count]
+	if h == 1:
+		return "Solo — %s will answer." % rivals
+	if h == 2:
+		return "Two houses against %s." % rivals
+	return "%s houses against %s." % [WORDS[h].capitalize(), rivals]
+
+
+func _refresh() -> void:
+	humans = _human_count()
+	for i in 3:
+		_paint(_count_buttons[i], i + 2 == seat_count, 19)
 	for i in 4:
-		var b := _seat_buttons[i]
-		b.visible = i < humans
-		if not b.visible:
+		var on_seat := i < seat_count
+		_seat_buttons[i].visible = on_seat
+		_role_buttons[i].visible = on_seat
+		if not on_seat:
 			continue
 		var house: Dictionary = LudoLayout.HOUSES[seats[i]]
-		b.text = "%d  %s" % [i + 1, house["name"].to_upper()]
-		b.add_theme_stylebox_override("normal", _pill(true))
-		b.add_theme_stylebox_override("hover", _pill(true, true))
-		b.add_theme_stylebox_override("pressed", _pill(true))
-		b.add_theme_color_override("font_color", UiKit.INK)
-		b.add_theme_color_override("font_hover_color", UiKit.INK)
-		b.add_theme_icon_override("icon", _gem_icon(Color(house["color"])))
+		var chip := _seat_buttons[i]
+		chip.text = "%d   %s" % [i + 1, house["name"].to_upper()]
+		chip.add_theme_icon_override("icon", _gem_icon(Color(house["color"])))
+		_paint(chip, true, 13)
+		var mine := human_seats[i]
+		var role := _role_buttons[i]
+		role.text = "Y O U" if mine else "R I V A L"
+		_paint(role, mine, 9, not mine)
+	_helper.text = _describe()
+
+
+func _paint(b: Button, on: bool, size: int, dim := false) -> void:
+	b.add_theme_stylebox_override("normal", _pill(on))
+	b.add_theme_stylebox_override("hover", _pill(on, true))
+	b.add_theme_stylebox_override("pressed", _pill(true))
+	b.add_theme_font_size_override("font_size", size)
+	b.add_theme_color_override("font_color",
+		UiKit.INK if on else (UiKit.MUTED if dim else UiKit.TEXT))
+	b.add_theme_color_override("font_hover_color", UiKit.INK if on else UiKit.GOLD_HI)
 
 
 ## A small cut gem, so a chip reads as a house rather than a colour swatch.
@@ -225,15 +283,28 @@ func _gem_icon(color: Color) -> Texture2D:
 	return ImageTexture.create_from_image(img)
 
 
+## Tapping a throne cycles its house, swapping with whoever held it.
 func _on_seat(i: int) -> void:
 	var want: int = (seats[i] + 1) % 4
-	for j in humans:
+	for j in 4:
 		if j != i and seats[j] == want:
-			# whoever held that house takes this seat's old one
+			# whoever held that house takes this seat's old one, even a throne
+			# that is not currently set
 			seats[j] = seats[i]
 			break
 	seats[i] = want
-	_refresh_seats()
+	_refresh()
+	Sound.play("ui", 1.0, -12.0)
+
+
+## Tapping the role hands the throne to a person or to the court. The last human
+## seat stays human: a match nobody can roll is not a match.
+func _on_role(i: int) -> void:
+	if human_seats[i] and _human_count() <= 1:
+		Sound.play("invalid", 1.0, -12.0)
+		return
+	human_seats[i] = not human_seats[i]
+	_refresh()
 	Sound.play("ui", 1.0, -12.0)
 
 
@@ -258,7 +329,14 @@ func _pill(active: bool, hover := false) -> StyleBoxFlat:
 
 func _on_play() -> void:
 	Sound.play("ui")
-	start_requested.emit(humans, seats.slice(0, humans))
+	var mine: Array[int] = []
+	var rivals: Array[int] = []
+	for i in seat_count:
+		if human_seats[i]:
+			mine.append(seats[i])
+		else:
+			rivals.append(seats[i])
+	start_requested.emit(mine.size(), mine, rivals)
 
 
 func _on_sound() -> void:

@@ -12,6 +12,9 @@ const GOAL := 56
 const YARD := -1
 
 var tokens: Array = []
+## The houses actually playing, in clockwise turn order: four in a full court,
+## two or three when thrones are kept empty.
+var active: Array[int] = [0, 1, 2, 3]
 var current := 0
 var six_streak := 0
 var winner := -1
@@ -28,7 +31,7 @@ func reset() -> void:
 	tokens = []
 	for p in PLAYERS:
 		tokens.append([YARD, YARD, YARD, YARD])
-	current = 0
+	current = active[0] if not active.is_empty() else 0
 	six_streak = 0
 	winner = -1
 	rolls = 0
@@ -41,6 +44,7 @@ func clone() -> LudoRules:
 	r.tokens = []
 	for p in PLAYERS:
 		r.tokens.append(tokens[p].duplicate())
+	r.active = active.duplicate()
 	r.current = current
 	r.six_streak = six_streak
 	r.winner = winner
@@ -48,6 +52,31 @@ func clone() -> LudoRules:
 	r.captures = captures.duplicate()
 	r.finished = finished.duplicate()
 	return r
+
+
+## Draw the thrones for this match. Two houses play the same rules as four; the
+## empty seats simply never take a turn and never hold a fighter on the cloth.
+func set_active(houses: Array) -> void:
+	active = []
+	for h in houses:
+		var house := int(h)
+		if not active.has(house):
+			active.append(house)
+	active.sort()
+	if active.is_empty():
+		active = [0, 1, 2, 3]
+	if not active.has(current):
+		current = active[0]
+
+
+func is_playing(player: int) -> bool:
+	return active.has(player)
+
+
+## Hand the turn on to the next house in play, skipping the empty thrones.
+func advance() -> void:
+	var i := active.find(current)
+	current = active[0] if i < 0 else active[(i + 1) % active.size()]
 
 
 func token_progress(player: int, token: int) -> int:
@@ -103,7 +132,7 @@ func would_capture(player: int, token: int, roll: int) -> Array:
 	if LudoLayout.is_safe_index(idx):
 		return []
 	var hits := []
-	for op in PLAYERS:
+	for op in active:
 		if op == player:
 			continue
 		for ot in TOKENS:
@@ -127,7 +156,7 @@ func apply_move(player: int, token: int, roll: int) -> Dictionary:
 	if to <= 50:
 		var idx := LudoLayout.track_index(player, to)
 		if not LudoLayout.is_safe_index(idx):
-			for op in PLAYERS:
+			for op in active:
 				if op == player:
 					continue
 				for ot in TOKENS:

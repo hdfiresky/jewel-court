@@ -81,7 +81,7 @@ func evaluate(rules: LudoRules, player: int, token: int, roll: int) -> float:
 			if old_threat > 0 and threat == 0:
 				score += 46.0
 		# Sitting on a rival's start square is a trap waiting for a six.
-		for op in LudoRules.PLAYERS:
+		for op in rules.active:
 			if op != player and idx == LudoLayout.START_INDEX[op]:
 				score -= 18.0
 	return score
@@ -89,7 +89,7 @@ func evaluate(rules: LudoRules, player: int, token: int, roll: int) -> float:
 
 func _threats(rules: LudoRules, player: int, idx: int) -> int:
 	var n := 0
-	for op in LudoRules.PLAYERS:
+	for op in rules.active:
 		if op == player:
 			continue
 		for ot in LudoRules.TOKENS:

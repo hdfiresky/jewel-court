@@ -43,9 +43,13 @@ The four houses, four classes each:
 godot --path .            # or open the folder in Godot 4.7 and press F5
 ```
 
-Choose 1-4 human players; the remaining houses are played by the AI. Under **Houses**,
-tap a seat's chip to give it another house - two players can sit on any two houses,
-not just the first two. Press **Take the Court**.
+Choose **2-4 thrones** and, under **Seats**, who holds each one: tap a seat's chip to
+give it another house (two players can sit on any two houses, not just the first two),
+and tap its **You / Rival** toggle to hand that house to a person or to the court. So
+two humans, two humans plus a rival, or one human against a rival all play by the same
+rules - the houses nobody sets simply never take a turn. Press **Take the Court**.
+
+![A two-house court: Emerald against Amber, the other two thrones left empty](docs/seats_one_human.png)
 
 | Input | Action |
 | --- | --- |

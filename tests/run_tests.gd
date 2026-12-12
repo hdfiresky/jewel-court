@@ -20,6 +20,8 @@ func _init() -> void:
 	test_capture_and_safe()
 	test_crowded_cells()
 	test_goal_and_win()
+	test_seat_order()
+	test_two_house_game()
 	test_clone()
 	test_ai_games()
 	test_dice()
@@ -192,6 +194,78 @@ func test_goal_and_win() -> void:
 	w.tokens[2][3] = 55
 	w.apply_move(2, 3, 1)
 	check(w.winner == 2, "winner recorded")
+
+
+## Two houses play the same circuit as four: the empty thrones never take a turn
+## and never hold a fighter that can be taken.
+func test_seat_order() -> void:
+	var r := LudoRules.new()
+	check(r.active == [0, 1, 2, 3], "a fresh court seats all four houses")
+	r.set_active([0, 2])
+	check(r.active == [0, 2], "two thrones keep their clockwise order")
+	r.reset()
+	check(r.current == 0, "the first throne opens")
+	r.advance()
+	check(r.current == 2, "the turn skips the empty thrones")
+	r.advance()
+	check(r.current == 0, "the turn comes back round")
+	r.set_active([2, 0, 2])
+	check(r.active == [0, 2], "thrones are deduped")
+	r.set_active([1, 3])
+	check(r.current == 1, "a turn outside the seats moves to the first throne")
+	r.advance()
+	check(r.current == 3, "ruby hands on to lapis")
+	r.advance()
+	check(r.current == 1, "lapis hands back to ruby")
+
+	# an empty throne holds no fighter, so nothing can be taken from it
+	var two := LudoRules.new()
+	two.set_active([1, 3])
+	two.reset()
+	two.tokens[1][0] = 10
+	two.tokens[3][0] = 37
+	two.tokens[0][0] = 24
+	check(LudoLayout.track_index(1, 11) == LudoLayout.track_index(3, 37), "the setup shares a cell")
+	var ev := two.apply_move(1, 0, 1)
+	check(ev["captured"].size() == 1, "only houses in play are taken", str(ev["captured"]))
+	check(two.captures[1] == 1, "one capture counted")
+	check(two.token_progress(0, 0) == 24, "the empty throne keeps its fighter in the box")
+
+	var four := LudoRules.new()
+	four.tokens[1][0] = 10
+	four.tokens[3][0] = 37
+	four.tokens[0][0] = 24
+	check(four.apply_move(1, 0, 1)["captured"].size() == 2, "the full court takes both rivals")
+
+
+func test_two_house_game() -> void:
+	var ai := LudoAi.new(11)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	for game in 3:
+		var r := LudoRules.new()
+		r.set_active([0, 2])
+		r.reset()
+		var guard := 0
+		while r.winner < 0 and guard < 4000:
+			guard += 1
+			var p := r.current
+			var roll := rng.randi_range(1, 6)
+			r.rolls += 1
+			var moves := r.legal_moves(p, roll)
+			if moves.is_empty():
+				r.advance()
+				continue
+			var ev := r.apply_move(p, ai.choose(r, p, roll), roll)
+			if r.winner >= 0:
+				break
+			if roll != 6 and ev["captured"].is_empty() and not ev["goal"]:
+				r.advance()
+		check(r.winner in [0, 2], "a two-throne match is won by one of its houses", str(r.winner))
+		check(guard < 4000, "a two-throne match finishes", "guard=%d" % guard)
+		for p in [1, 3]:
+			for t in 4:
+				check(r.token_progress(p, t) == -1, "a house out of play never moves", "%d/%d" % [p, t])
 
 
 func test_clone() -> void:

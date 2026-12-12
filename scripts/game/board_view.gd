@@ -284,6 +284,15 @@ func set_active_house(p: int) -> void:
 	_active_light = p
 
 
+## Only the houses in play put fighters on the cloth: the rest stay in the box.
+## An empty list shows every house, which is the court the menu frames behind.
+func set_playing(houses: Array) -> void:
+	for p in LudoRules.PLAYERS:
+		var on := houses.is_empty() or houses.has(p)
+		for t in LudoRules.TOKENS:
+			tokens[p][t].visible = on
+
+
 func _plan(rules: LudoRules) -> Array:
 	var plan := []
 	for p in 4:
@@ -386,7 +395,9 @@ func pick(camera: Camera3D, screen_pos: Vector2) -> TokenView:
 	query.collide_with_areas = false
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit and hit.collider and hit.collider.has_meta("token_owner"):
-		return hit.collider.get_meta("token_owner")
+		var token: TokenView = hit.collider.get_meta("token_owner")
+		# a house out of play leaves its fighters in the box: nothing to pick up
+		return token if token.visible else null
 	return null
 
 

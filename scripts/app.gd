@@ -20,8 +20,10 @@ var ai := LudoAi.new(2026)
 var rng := RandomNumberGenerator.new()
 var dice := Dice.new()
 var humans := 1
-## The house each human seat plays, in seat order. Everyone else is a rival.
+## The houses each human seat plays, in seat order.
 var seats: Array[int] = [0]
+## The houses the court plays, in seat order.
+var rivals: Array[int] = [1, 2, 3]
 var state := STATE_MENU
 var busy := false
 var sixes := 0
@@ -322,12 +324,27 @@ func _yard_bound(p: int) -> bool:
 	return true
 
 
-func _start_match(p_humans: int, p_seats: Array = []) -> void:
+func _start_match(p_humans: int, p_seats: Array = [], p_rivals: Variant = null) -> void:
 	match_id += 1
-	humans = p_humans
+	humans = clampi(p_humans, 0, LudoRules.PLAYERS)
 	seats = []
-	for i in p_humans:
+	for i in humans:
 		seats.append(int(p_seats[i]) if p_seats.size() > i else i)
+	rivals = []
+	if p_rivals == null:
+		# A caller that names only the human houses gets a full court: every
+		# house nobody sits at answers from the court.
+		for h in LudoRules.PLAYERS:
+			if not seats.has(h):
+				rivals.append(h)
+	else:
+		for h in p_rivals:
+			if not seats.has(int(h)) and not rivals.has(int(h)):
+				rivals.append(int(h))
+	var order: Array[int] = seats.duplicate()
+	for h in rivals:
+		order.append(h)
+	rules.set_active(order)
 	get_tree().paused = false
 	_pause_open = false
 	help.close()
@@ -339,15 +356,16 @@ func _start_match(p_humans: int, p_seats: Array = []) -> void:
 	last_roll = 0
 	busy = false
 	state = STATE_IDLE
+	board.set_playing(rules.active)
 	board.sync(rules)
 	board.die.reset()
-	board.set_active_house(0)
+	board.set_active_house(rules.current)
 	hud.rules = rules
-	hud.setup(seats)
+	hud.setup(seats, rules.active)
 	hud.set_muted(Sound.is_muted())
 	hud.refresh()
-	hud.set_turn(0, is_human(0))
-	hud.log("The four houses take their thrones.", UiKit.GOLD)
+	hud.set_turn(rules.current, is_human(rules.current))
+	hud.log(_thrones_line(), UiKit.GOLD)
 	hud.clear_roll()
 	camera_rig.frame_game()
 	Sound.play("turn")
@@ -355,6 +373,17 @@ func _start_match(p_humans: int, p_seats: Array = []) -> void:
 	if state == STATE_MENU:
 		return
 	_begin_turn()
+
+
+## The opening line for the number of thrones actually set.
+func _thrones_line() -> String:
+	match rules.active.size():
+		2:
+			return "Two houses take their thrones."
+		3:
+			return "Three houses take their thrones."
+		_:
+			return "The four houses take their thrones."
 
 
 func _begin_turn() -> void:
@@ -507,7 +536,7 @@ func _execute(token: int) -> void:
 func _next_turn() -> void:
 	var mid := match_id
 	sixes = 0
-	rules.current = (rules.current + 1) % LudoRules.PLAYERS
+	rules.advance()
 	await _delay(0.25)
 	if mid != match_id:
 		return
@@ -576,7 +605,7 @@ func _on_dice_impact(at: Vector3, strength: float) -> void:
 
 
 func _restart() -> void:
-	_start_match(humans, seats)
+	_start_match(humans, seats, rivals)
 
 
 func _go_menu() -> void:
@@ -589,7 +618,9 @@ func _go_menu() -> void:
 	hud.visible = false
 	state = STATE_MENU
 	busy = false
+	rules.set_active([0, 1, 2, 3])
 	rules.reset()
+	board.set_playing([])
 	board.sync(rules)
 	board.set_active_house(-1)
 	menu.set_muted(Sound.is_muted())

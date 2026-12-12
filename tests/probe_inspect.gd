@@ -13,20 +13,19 @@ func _go() -> void:
 	for i in 6:
 		await process_frame
 
-	# menu: pick houses for a two-human match and check the swap logic
-	scene.menu._on_humans(2)
+	# menu: set two thrones and check the picker hands the seats to the right houses
+	scene.menu._select_count(2)
 	scene.menu._on_seat(0)
 	print("seats after cycle: ", scene.menu.seats.slice(0, 2), " humans ", scene.menu.humans)
-	scene.menu._on_humans(1)
-	scene.menu._on_seat(0)
-	scene.menu._on_seat(0)
-	print("solo house: ", scene.menu.seats.slice(0, 1))
+	scene.menu._on_role(1)
+	print("one human: ", scene.menu.humans, " roles ",
+		scene.menu.human_seats.slice(0, 2), " helper ", scene.menu._helper.text)
 
-	scene._start_match(1, [0])
+	scene._start_match(1, [0], [2])
 	await create_timer(1.2).timeout
 	var rig: CameraRig = scene.camera_rig
-	print("match seats ", scene.seats, " is_human(0) ", scene.is_human(0),
-		" is_human(1) ", scene.is_human(1))
+	print("match seats ", scene.seats, " rivals ", scene.rivals, " is_human(0) ", scene.is_human(0),
+		" is_human(1) ", scene.is_human(1), " is_human(2) ", scene.is_human(2))
 	print("rest: dist ", snappedf(rig.dist, 0.01), " zoom ", rig.user_zoom)
 
 	var token = scene.board.tokens[0][1]
